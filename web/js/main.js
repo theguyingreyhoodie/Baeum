@@ -110,28 +110,22 @@ function onboarding() {
   });
 }
 
-// Voices, set up on first run and again whenever a better Yuna appears on the Mac (the server lists
-// her best download first). With Yuna Premium or Enhanced, she reads everything and is lowered for the
-// man in listening dialogues; without, the man gets a real male voice. Choices made in Settings after
-// that are left alone.
+// Voices. The server names the woman (Yuna Premium) and the man (Siri Voice 1; none means Yuna,
+// lowered). They are set on first run and again whenever that pair changes, such as when a voice is
+// downloaded; choices made in Settings in between are kept.
 async function pickVoices(tries = 0) {
   try {
-    const { ready, voices } = await (await fetch('/api/voices')).json();
-    if (!ready) { if (tries < 10) setTimeout(() => pickVoices(tries + 1), 2000); return; }
-    const s = store.data.settings, best = voices?.[0];
-    if (!best || s.voiceSeen === best.name) return;
-    const natural = best.base === 'Yuna' && !!best.quality;
-    const plainYuna = voices.filter((v) => v.base === 'Yuna' && !v.quality).map((v) => v.name);
-    let upgraded = false;
-    if (natural && (s.voice === 'Yuna' || plainYuna.includes(s.voice))) { s.voice = best.name; upgraded = true; }
-    if (natural && s.voice === best.name) s.maleVoice = 'lowered';
-    else if (!s.maleVoice) {
-      const male = ['Reed', 'Eddy', 'Jian', 'Minsu'].map((n) => voices.find((v) => v.base === n)).find(Boolean);
-      s.maleVoice = male ? male.name : 'lowered';
-    }
-    s.voiceSeen = best.name;
+    const { ready, voices, roles } = await (await fetch('/api/voices')).json();
+    if (!ready) { if (tries < 30) setTimeout(() => pickVoices(tries + 1), 2000); return; }
+    if (!roles?.woman) return;
+    const s = store.data.settings, pair = `${roles.woman}|${roles.man || 'lowered'}`;
+    if (s.voiceSeen === pair) return;
+    s.voice = roles.woman;
+    s.maleVoice = roles.man || 'lowered';
+    s.voiceSeen = pair;
     store.save();
-    if (upgraded) toast(`Korean audio now uses ${best.label}`);
+    const label = (name) => voices.find((v) => v.name === name)?.label || name;
+    toast(roles.man ? `Voices: ${label(roles.woman)} and ${label(roles.man)}` : `Voice: ${label(roles.woman)}`);
   } catch {}
 }
 

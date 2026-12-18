@@ -1,10 +1,11 @@
-// Speech: Korean audio from the Mac's own voice (through the local server), the browser's speech
-// recogniser for checking pronunciation, a recorder for listening back, and the scorer.
+// Speech: Korean audio from the Mac's own voices (through the local server): Yuna (Premium) as the
+// woman and Siri Voice 1 as the man. Also the browser's speech recogniser for checking pronunciation,
+// a recorder for listening back, and the scorer.
 
 import { decompose, hangulOnly, isSyllable } from './hangul.js';
 import { sino, native } from './numbers.js';
 
-let settings = () => ({ voice: 'Yuna', rate: 170, engine: 'mac' });
+let settings = () => ({ voice: 'Yuna', maleVoice: '', wordVoice: 'both', rate: 170 });
 export function useSettings(fn) { settings = fn; }
 
 let current = null;
@@ -18,29 +19,45 @@ function halt() {
 }
 export function stop() { gen++; halt(); }
 
-// male: a second speaker for dialogues — the same voice made faster, then played slower with the
-// pitch allowed to drop, so the two speakers are easy to tell apart.
-export function audioURL(text, { slow = false, male = false } = {}) {
+// Who reads it: 'woman' or 'man'. A dialogue line says (role, or male for the man); single words and
+// sentences go to the voice chosen in Settings, or to both taking turns: each play goes to the other
+// voice, whatever the word, so the voice never gives away which word it is. Without play (prefetching,
+// the recording comparison) it names the voice that read this text last, or that will read next.
+let turn = 0;
+let last = { text: null, who: 'woman' };
+export function speaker(text, { male = false, role } = {}, play = false) {
+  if (male || role === 'man') return 'man';
+  if (role === 'woman') return 'woman';
+  const choice = settings().wordVoice;
+  if (choice === 'woman' || choice === 'man') return choice;
+  if (!play) return last.text === text ? last.who : turn % 2 ? 'man' : 'woman';
+  last = { text, who: turn++ % 2 ? 'man' : 'woman' };
+  return last.who;
+}
+
+// Without a man's voice of its own (no Siri voice), the man is the woman's voice made faster, then
+// played slower with the pitch allowed to drop, so the two speakers are easy to tell apart.
+const lowered = (who) => who === 'man' && (!settings().maleVoice || settings().maleVoice === 'lowered');
+
+export function audioURL(text, opts = {}, who = speaker(text, opts)) {
   const s = settings();
   let rate = s.rate || 170;
-  if (slow) rate = Math.round(rate * 0.72);
-  const realMale = male && s.maleVoice && s.maleVoice !== 'lowered';
-  if (male && !realMale) rate = Math.round(rate * 1.16);
-  const voice = realMale ? s.maleVoice : s.voice || 'Yuna';
+  if (opts.slow) rate = Math.round(rate * 0.72);
+  if (lowered(who)) rate = Math.round(rate * 1.16);
+  const voice = who === 'man' && !lowered(who) ? s.maleVoice : s.voice || 'Yuna';
   return `/api/tts?text=${encodeURIComponent(text)}&voice=${encodeURIComponent(voice)}&rate=${rate}`;
 }
-const lowered = (male) => male && !(settings().maleVoice && settings().maleVoice !== 'lowered');
 
 export function speak(text, opts = {}) {
   halt();
-  const s = settings();
-  if (s.engine === 'browser' || !serverTTS) return speakBrowser(text, opts);
+  const who = speaker(text, opts, true);
+  if (!serverTTS) return speakBrowser(text, { ...opts, male: who === 'man' });
   return new Promise((resolve) => {
-    const a = new Audio(audioURL(text, opts));
-    if (lowered(opts.male)) { a.preservesPitch = false; a.mozPreservesPitch = false; a.webkitPreservesPitch = false; a.playbackRate = 0.86; }
+    const a = new Audio(audioURL(text, opts, who));
+    if (lowered(who)) { a.preservesPitch = false; a.mozPreservesPitch = false; a.webkitPreservesPitch = false; a.playbackRate = 0.86; }
     current = a;
     a.onended = () => { if (current === a) current = null; resolve(true); };
-    a.onerror = () => { if (current !== a) return resolve(false); current = null; serverTTS = false; speakBrowser(text, opts).then(resolve); };
+    a.onerror = () => { if (current !== a) return resolve(false); current = null; serverTTS = false; speakBrowser(text, { ...opts, male: who === 'man' }).then(resolve); };
     a.play().catch(() => { resolve(false); });
   });
 }
@@ -68,7 +85,7 @@ export async function speakScript(script, { pause = 450, times = 1, between = 15
   for (let t = 0; t < times; t++) {
     for (const [who, text] of script) {
       if (my !== gen) return false;
-      await speak(text, { male: who === '남' });
+      await speak(text, { role: who === '남' ? 'man' : 'woman' });
       if (my !== gen) return false;
       await wait(pause);
     }

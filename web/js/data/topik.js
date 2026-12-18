@@ -1,5 +1,5 @@
 // TOPIK I practice questions in the exam's own formats. Listening scripts are read aloud by the
-// Mac's Korean voice (남 = a lowered voice, 여 = the normal voice), twice, as in the exam.
+// Mac's Korean voices (남 = the man, Siri Voice 1; 여 = the woman, Yuna), twice, as in the exam.
 // options are numbered ①–④ on screen; answer is the index (0–3).
 
 export const L_TYPES = {

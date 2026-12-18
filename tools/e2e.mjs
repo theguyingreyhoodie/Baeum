@@ -120,25 +120,48 @@ try {
   const svgs = await b.eval(`document.querySelectorAll('.chart svg').length`);
   check('progress: charts are drawn', svgs >= 3, svgs + ' charts');
 
-  // 12. audio: the server speaks Korean
-  const r = await fetch(BASE + '/api/tts?text=' + encodeURIComponent('안녕하세요') + '&voice=Yuna&rate=170');
-  const buf = await r.arrayBuffer();
-  check('audio: the Mac voice returns speech', r.ok && r.headers.get('content-type') === 'audio/mp4' && buf.byteLength > 5000, `${buf.byteLength} bytes`);
-  const r2 = await fetch(BASE + '/api/tts?text=' + encodeURIComponent('네, 반갑습니다') + '&voice=' + encodeURIComponent('Reed (Korean (South Korea))'));
-  check('audio: the second (male) voice works', r2.ok && (await r2.arrayBuffer()).byteLength > 5000);
-
-  // 13. voices: the best Yuna is listed first and chosen; with Premium or Enhanced the man is her, lowered
-  const { voices } = await (await fetch(BASE + '/api/voices')).json();
-  const best = voices[0], rank = { Premium: 0, Enhanced: 1, '': 2 };
-  check('voices: Yuna is listed first, best download first', best?.base === 'Yuna' && voices.filter((v) => v.base === 'Yuna').every((v) => rank[v.quality] >= rank[best.quality]), voices.map((v) => v.label).join(', '));
+  // 12. voices: the server names the woman and the man, and the app uses them
+  const { voices, roles } = await (await fetch(BASE + '/api/voices')).json();
+  const label = (n) => voices.find((v) => v.name === n)?.label || n;
+  const natural = voices.filter((v) => v.natural).map((v) => v.label);
+  check('voices: the woman is Yuna, the man a male voice or Yuna lowered', /^Yuna/.test(label(roles.woman)) && (!roles.man || voices.find((v) => v.name === roles.man)?.gender === 'm'), `woman ${label(roles.woman)}, man ${roles.man ? label(roles.man) : 'Yuna lowered'}; natural: ${natural.join(', ') || 'none'}`);
   const set = (await progress()).settings;
-  check('voices: the app uses the best Yuna', (best.quality ? set.voice === best.name : set.voice === 'Yuna') && set.voiceSeen === best.name, `voice ${set.voice}`);
-  if (best.quality) check('voices: the man is Yuna lowered', set.maleVoice === 'lowered', `male ${set.maleVoice}`);
-  if (best.quality) {
-    const plain = await (await fetch(BASE + '/api/tts?text=' + encodeURIComponent('만나서 반갑습니다') + '&voice=Yuna&rate=170')).arrayBuffer();
-    const named = await (await fetch(BASE + '/api/tts?text=' + encodeURIComponent('만나서 반갑습니다') + '&voice=' + encodeURIComponent(best.name) + '&rate=170')).arrayBuffer();
-    check(`voices: plain "Yuna" is served by ${best.label}`, plain.byteLength === named.byteLength && Buffer.from(plain).equals(Buffer.from(named)));
+  check('voices: the app uses them', set.voice === roles.woman && set.maleVoice === (roles.man || 'lowered') && set.voiceSeen === `${roles.woman}|${roles.man || 'lowered'}`, `voice ${label(set.voice)}, man ${label(set.maleVoice)}`);
+
+  // 13. audio: both voices speak, and plain "Yuna" is served by the woman's voice
+  const tts = async (text, voice, rate = 170) => {
+    const r = await fetch(BASE + '/api/tts?text=' + encodeURIComponent(text) + '&voice=' + encodeURIComponent(voice) + '&rate=' + rate);
+    return { ok: r.ok && r.headers.get('content-type') === 'audio/mp4', buf: Buffer.from(await r.arrayBuffer()) };
+  };
+  const w = await tts('안녕하세요', roles.woman);
+  check(`audio: the woman (${label(roles.woman)}) speaks`, w.ok && w.buf.length > 5000, `${w.buf.length} bytes`);
+  if (roles.man) {
+    const m = await tts('네, 반갑습니다', roles.man);
+    check(`audio: the man (${label(roles.man)}) speaks`, m.ok && m.buf.length > 5000, `${m.buf.length} bytes`);
   }
+  const plain = await tts('안녕하세요', 'Yuna');
+  check('audio: plain "Yuna" is served by the woman', plain.ok && plain.buf.equals(w.buf));
+
+  // 14. who reads what in the app: a dialogue is woman then man; a word replayed goes to the other voice.
+  // RECORD_TTS notes the voice of every audio the page creates (installed once per page load).
+  const RECORD_TTS = `window.__tts = []; if (!window.__ttsRecorder) { window.__ttsRecorder = true; const A = window.Audio; window.Audio = function (src) { if (src) window.__tts.push(new URL(src, location.href).searchParams.get('voice')); return new A(src); }; }`;
+  await b.go(BASE + '/#/settings', 1500);
+  await b.eval(RECORD_TTS);
+  await b.click('#s-test');
+  await b.sleep(400);
+  const man = roles.man || roles.woman;
+  let heard = await b.eval(`window.__tts.slice()`);
+  check('dialogue: the woman speaks, then the man', heard[0] === roles.woman, `first line: ${label(heard[0])}`);
+  for (let i = 0; i < 40 && heard.length < 2; i++) { await b.sleep(250); heard = await b.eval(`window.__tts.slice()`); }
+  check('dialogue: the second line is the man', heard[1] === man, `second line: ${label(heard[1])}`);
+  await b.go(BASE + '/#/hangul/letter/' + encodeURIComponent('ㄴ'), 1200);
+  await b.eval(RECORD_TTS);
+  const sel = await b.eval(`(() => { const btn = document.querySelector('[data-say]'); if (!btn) return null; btn.id = 'e2e-say'; return btn.dataset.say; })()`);
+  if (sel) {
+    await b.click('#e2e-say'); await b.sleep(300); await b.click('#e2e-say'); await b.sleep(300);
+    heard = await b.eval(`window.__tts.slice()`);
+    check('words: playing a word again switches voice', heard.length >= 2 && heard[heard.length - 1] !== heard[heard.length - 2] && heard.slice(-2).every((v) => v === roles.woman || v === man), `${sel}: ${heard.map(label).join(' → ')}`);
+  } else check('words: playing a word again switches voice', false, 'no play button on the letter page');
 
   check('no script errors in the page', b.logs.length === 0, b.logs.join(' | ').slice(0, 300));
 } catch (e) {
