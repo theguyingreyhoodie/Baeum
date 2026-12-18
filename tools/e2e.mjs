@@ -1,6 +1,10 @@
 // End-to-end checks against a running server (default: the isolated test server on 4848).
 // usage: node tools/e2e.mjs [baseURL]
 import { launch } from './cdp.mjs';
+import { execFileSync } from 'node:child_process';
+import { writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { jamoStrokes, syllableStrokes } from '../web/js/lib/strokes.js';
 import { SENTENCES } from '../web/js/data/sentences.js';
 
@@ -162,6 +166,40 @@ try {
     heard = await b.eval(`window.__tts.slice()`);
     check('words: playing a word again switches voice', heard.length >= 2 && heard[heard.length - 1] !== heard[heard.length - 2] && heard.slice(-2).every((v) => v === roles.woman || v === man), `${sel}: ${heard.map(label).join(' → ')}`);
   } else check('words: playing a word again switches voice', false, 'no play button on the letter page');
+
+  // 15. slow: the server's slow reading is clearly longer; on a word, Slow repeats the voice just heard
+  // (each file carries a fixed header, so the length is read with macOS's afinfo, not from the size)
+  const seconds = (buf) => {
+    const f = join(tmpdir(), `baeum-e2e-${process.pid}-${Math.random().toString(36).slice(2)}.m4a`);
+    writeFileSync(f, buf);
+    try { return +(/estimated duration: ([\d.]+)/.exec(execFileSync('afinfo', [f], { encoding: 'utf8' }))?.[1] || 0); } finally { rmSync(f, { force: true }); }
+  };
+  const normal = await tts('감사합니다', roles.woman);
+  const slowR = await fetch(BASE + '/api/tts?text=' + encodeURIComponent('감사합니다') + '&voice=' + encodeURIComponent(roles.woman) + '&rate=170&slow=1');
+  const [tNormal, tSlow] = [seconds(normal.buf), seconds(Buffer.from(await slowR.arrayBuffer()))];
+  check('slow: the slow reading is at least 1.3 times as long', slowR.ok && tNormal > 0 && tSlow > tNormal * 1.3, `${tNormal.toFixed(2)} s → ${tSlow.toFixed(2)} s`);
+  await b.go(BASE + '/#/hangul/letter/' + encodeURIComponent('ㄷ'), 1200);
+  await b.eval(RECORD_TTS);
+  const word = await b.eval(`(() => { const slow = document.querySelector('[data-say][data-slow]'); if (!slow) return null; slow.id = 'e2e-slow'; const play = [...document.querySelectorAll('[data-say]:not([data-slow])')].find((x) => x.dataset.say === slow.dataset.say); play.id = 'e2e-play'; return slow.dataset.say; })()`);
+  if (word) {
+    await b.click('#e2e-play'); await b.sleep(300); await b.click('#e2e-slow'); await b.sleep(300);
+    heard = await b.eval(`window.__tts.slice()`);
+    check('slow: Slow repeats the voice just heard', heard.length >= 2 && heard[heard.length - 1] === heard[heard.length - 2], `${word}: ${heard.map(label).join(' → ')}`);
+  } else check('slow: Slow repeats the voice just heard', false, 'no Slow button next to the example word');
+  const letterSlow = await b.eval(`[...document.querySelectorAll('[data-slow]')].map((x) => x.dataset.say).filter((t) => [...t].length < 2)`);
+  check('slow: no Slow button on single letters or syllables', letterSlow.length === 0, letterSlow.join(' '));
+
+  // 16. appearance: Settings switches the theme, and Match the Mac follows the system
+  await b.go(BASE + '/#/settings', 1200);
+  const pickTheme = async (v) => { await b.eval(`(() => { const s = document.querySelector('#s-theme'); s.value = '${v}'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`); await b.sleep(200); return b.eval(`document.documentElement.dataset.theme + ' ' + getComputedStyle(document.body).backgroundColor`); };
+  const darkNow = await pickTheme('dark'), lightNow = await pickTheme('light');
+  await b.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] });
+  const followNow = await pickTheme('system');
+  await b.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] }); await b.sleep(200);
+  const followBack = await b.eval(`document.documentElement.dataset.theme`);
+  check('appearance: Dark and Light switch the page', darkNow.startsWith('dark rgb(19, 20, 18)') && lightNow.startsWith('light rgb(255, 255, 255)'), `${darkNow} / ${lightNow}`);
+  check('appearance: Match the Mac follows the system', followNow.startsWith('dark') && followBack === 'light', `${followNow.split(' ')[0]} → ${followBack}`);
+  check('appearance: the choice is saved', (await progress()).settings.theme === 'system');
 
   check('no script errors in the page', b.logs.length === 0, b.logs.join(' | ').slice(0, 300));
 } catch (e) {

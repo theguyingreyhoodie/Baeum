@@ -46,9 +46,15 @@ Korean audio comes from two natural voices on your Mac, and is cached in `cache/
 
 Single words and sentences take turns between the two, so you get used to both: play a word twice to hear it from each. *Settings → Sound* can give them to one voice instead, and has *Test both voices*.
 
+Every word, phrase and sentence has a **Slow** button beside its play button: the same voice, about one and a half times as long. Single letters have only the play button.
+
 To install the voices, open *System Settings → Accessibility → Read & Speak (Spoken Content on older macOS) → System voice → Manage Voices*, search for Korean, and download **Yuna (Premium)** and **Siri Voice 1**. Then restart Baeum (`pkill -f "Baeum/server.py"`, then open `Baeum.app`); it picks them up by itself.
 
 `say` cannot use Siri voices, and Apple's speech API shows them only to programs Apple has signed. So the server runs `tools/voices.swift` with Apple's own `swift` tool, which comes with Xcode or its Command Line Tools. Without those tools, or if a macOS update hides the Siri voices, Baeum falls back to `say`: Yuna (Premium) reads everything, lowered for the man.
+
+## Dark mode
+
+*Settings → Appearance* has *Match the Mac* (the default: Baeum is dark when the Mac is, and switches with it), *Light* and *Dark*.
 
 ## Your data
 
