@@ -18,11 +18,11 @@ export default {
         <div class="field"><label for="s-new">New words a day</label><input class="input" type="number" min="0" max="60" id="s-new" value="${s.newPerDay}"><span class="help">0 = automatic (today: ${newWordsPerDay(store.data)}).</span></div>
         <div class="field"><label for="s-goal">Minutes a day</label><input class="input" type="number" min="10" max="300" step="5" id="s-goal" value="${s.goalMinutes}"></div>
         <div class="field"><label for="s-name">Your name (for the greeting)</label><input class="input" id="s-name" value="${esc(s.name)}" maxlength="30"></div>`)}
-      ${section('Sound', 'Korean audio comes from your Mac\'s own Korean voice. The most natural one is "Yuna (Premium)": download it in System Settings → Accessibility → Read & Speak (Spoken Content on older macOS) → System voice → Manage Voices, then restart Baeum.', `
-        <div class="field"><label for="s-voice">Voice</label><select class="input" id="s-voice"><option>${esc(s.voice)}</option></select><span class="help" id="voice-help">Looking for Korean voices…</span></div>
-        <div class="field"><label for="s-male">Second voice, for the man in dialogues</label><select class="input" id="s-male"><option value="lowered">Yuna, lowered</option></select><span class="help">TOPIK listening questions often ask what the man or the woman said.</span></div>
+      ${section('Sound', 'Korean audio comes from two natural voices on your Mac: Yuna (Premium), a woman, and Siri Voice 1, a man. If one is missing, download it in System Settings → Accessibility → Read & Speak (Spoken Content on older macOS) → System voice → Manage Voices → Korean, then restart Baeum.', `
+        <div class="field"><label for="s-words">Words and sentences</label><select class="input" id="s-words">${[['both', 'Both voices, taking turns'], ['woman', 'Only the woman'], ['man', 'Only the man']].map(([v, t]) => `<option value="${v}" ${(s.wordVoice || 'both') === v ? 'selected' : ''}>${t}</option>`).join('')}</select><span class="help">Taking turns, each play goes to the other voice: play a word twice to hear it from both.</span></div>
+        <div class="field"><label for="s-voice">The woman</label><select class="input" id="s-voice"><option>${esc(s.voice)}</option></select><span class="help" id="voice-help">Looking for Korean voices…</span></div>
+        <div class="field"><label for="s-male">The man, in dialogues</label><select class="input" id="s-male"><option value="lowered">The woman, lowered</option></select><span class="help">TOPIK listening questions often ask what the man or the woman said.</span></div>
         <div class="field"><label for="s-rate">Speed</label><input type="range" id="s-rate" min="120" max="220" step="5" value="${s.rate}"><span class="help"><span id="rate-v">${s.rate}</span> words a minute · normal speech is about 170</span></div>
-        <div class="field"><label for="s-engine">Play audio with</label><select class="input" id="s-engine"><option value="mac" ${s.engine !== 'browser' ? 'selected' : ''}>The Mac voice (through Baeum)</option><option value="browser" ${s.engine === 'browser' ? 'selected' : ''}>The browser's own voice</option></select></div>
         <div class="actions"><button class="btn" id="s-test">Test both voices</button></div>`)}
       ${section('Reading and typing', 'Romanization helps in the first weeks; turn it off once Hangul is easy, since TOPIK has none.', `
         <label class="actions" style="justify-content:space-between"><span><b style="font-weight:500">Show romanization</b><br><span class="small muted">gamsahamnida under 감사합니다</span></span><input type="checkbox" class="toggle" id="s-rr" ${s.romanization ? 'checked' : ''}></label>
@@ -43,7 +43,7 @@ export default {
     bind('#s-name', 'name', (v) => v.trim().slice(0, 30), 'input');
     bind('#s-rate', 'rate', (v) => +v, 'input');
     root.querySelector('#s-rate').addEventListener('input', (e) => (root.querySelector('#rate-v').textContent = e.target.value));
-    bind('#s-engine', 'engine');
+    bind('#s-words', 'wordVoice');
     bind('#s-voice', 'voice');
     bind('#s-male', 'maleVoice');
     bind('#s-rr', 'romanization');
@@ -51,17 +51,32 @@ export default {
     bind('#s-len', 'leniency', (v) => +v);
     root.querySelector('#s-test').onclick = () => { speech.stop(); speech.speakScript([['여', '안녕하세요, 만나서 반갑습니다.'], ['남', '네, 반갑습니다.']]); };
 
-    fetch('/api/voices').then((r) => r.json()).then(({ voices, ready }) => {
-      const sel = root.querySelector('#s-voice'), help = root.querySelector('#voice-help');
-      if (!voices?.length) { help.textContent = ready ? 'No Korean Mac voice found; the browser voice will be used.' : 'Still checking the Mac voices — reopen Settings in a moment.'; return; }
-      const byGender = (g) => voices.filter((v) => v.gender === g);
-      sel.innerHTML = [...byGender('f'), ...voices.filter((v) => v.gender !== 'f')].map((v) => `<option value="${esc(v.name)}" ${v.name === s.voice || (s.voice === 'Yuna' && v === voices[0]) ? 'selected' : ''}>${esc(v.label)}</option>`).join('');
-      const male = root.querySelector('#s-male');
-      const mainLabel = () => (voices.find((v) => v.name === s.voice) || voices[0]).label;
-      male.innerHTML = `<option value="lowered">${esc(mainLabel())}, lowered</option>` + byGender('m').map((v) => `<option value="${esc(v.name)}" ${v.name === s.maleVoice ? 'selected' : ''}>${esc(v.label)}</option>`).join('');
-      sel.addEventListener('change', () => (male.options[0].textContent = `${mainLabel()}, lowered`));
-      const count = `${voices.length} Korean ${voices.length === 1 ? 'voice' : 'voices'} on this Mac.`;
-      help.textContent = voices[0].quality ? `${count} ${voices[0].label} sounds the most natural.` : `${count} Yuna (Premium) would sound more natural: see above.`;
+    // Only the natural voices (Yuna Premium or Enhanced, the Siri voices) are offered when there are any;
+    // a Mac without them gets its other Korean voices.
+    fetch('/api/voices').then((r) => r.json()).then(({ voices, ready, roles }) => {
+      const sel = root.querySelector('#s-voice'), male = root.querySelector('#s-male'), words = root.querySelector('#s-words');
+      const help = root.querySelector('#voice-help');
+      if (!voices?.length) { help.textContent = ready ? 'No Korean voice found on this Mac; the browser voice will be used.' : 'Still checking the Mac voices — reopen Settings in a moment.'; return; }
+      const natural = voices.filter((v) => v.natural);
+      const list = natural.length ? natural : voices;
+      const women = list.filter((v) => v.gender === 'f').length ? list.filter((v) => v.gender === 'f') : list;
+      const men = list.filter((v) => v.gender === 'm');
+      const woman = () => women.find((v) => v.name === s.voice) || women.find((v) => v.name === roles?.woman) || women[0];
+      sel.innerHTML = women.map((v) => `<option value="${esc(v.name)}" ${v === woman() ? 'selected' : ''}>${esc(v.label)}</option>`).join('');
+      const man = () => men.find((v) => v.name === s.maleVoice);
+      const relabel = () => {
+        male.innerHTML = men.map((v) => `<option value="${esc(v.name)}" ${v === man() ? 'selected' : ''}>${esc(v.label)}</option>`).join('')
+          + `<option value="lowered" ${man() ? '' : 'selected'}>${esc(woman().label)}, lowered</option>`;
+        words.options[1].textContent = `Only ${woman().label}`;
+        words.options[2].textContent = `Only ${man() ? man().label : `${woman().label}, lowered`}`;
+      };
+      relabel();
+      sel.addEventListener('change', relabel);
+      male.addEventListener('change', relabel);
+      const has = (test) => natural.some(test);
+      const missing = [!has((v) => v.base === 'Yuna') && 'Yuna (Premium)', !has((v) => v.quality === 'Siri') && 'Siri Voice 1'].filter(Boolean);
+      help.textContent = (natural.length ? `On this Mac: ${natural.map((v) => v.label).join(' and ')}.` : 'No natural Korean voice on this Mac yet.')
+        + (missing.length ? ` Missing: ${missing.join(' and ')} (see above).` : '');
     }).catch(() => { root.querySelector('#voice-help').textContent = 'The server is not reachable; the browser voice will be used.'; });
 
     root.querySelector('#s-export').onclick = () => {
