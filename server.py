@@ -2,8 +2,9 @@
 """Baeum local server.
 
 Serves the study app from ./web, keeps your progress in ./userdata/progress.json (with a daily
-backup), and turns Korean text into audio with the Mac's own Korean voice (`say`), cached in
-./cache/tts. Standard library only; Python 3.9 or newer.
+backup), and turns Korean text into audio with the Mac's own Korean voices, cached in ./cache/tts:
+Yuna (Premium) and Siri Voice 1 through tools/voices.swift (Apple's speech API, run by the `swift`
+tool), and `say` for the other voices and as the fallback. Standard library only; Python 3.9 or newer.
 
     python3 server.py            # http://localhost:4747
     python3 server.py --lan      # also reachable from an iPad on the same Wi-Fi (for writing practice)
@@ -15,6 +16,7 @@ import json
 import mimetypes
 import os
 import re
+import select
 import shutil
 import socket
 import subprocess
@@ -46,10 +48,98 @@ mimetypes.add_type("image/svg+xml", ".svg")
 _locks = {}
 _locks_guard = threading.Lock()
 _progress_lock = threading.Lock()
-_voices = {"ready": False, "list": []}
+_voices = {"ready": False, "list": [], "roles": {"woman": None, "man": None}}
 # Korean voices macOS ships (the novelty ones are left out of the picker by the app)
 GENDER = {"Yuna": "f", "Flo": "f", "Sandy": "f", "Shelley": "f", "Grandma": "f", "Jian": "m", "Minsu": "m", "Suhyun": "f",
           "Eddy": "m", "Reed": "m", "Rocko": "m", "Grandpa": "m"}
+
+
+SWIFT_HELPER = os.path.join(ROOT, "tools", "voices.swift")
+# Speed is set in `say`'s words a minute (normal speech is about 170). Apple's speech API takes a rate
+# from 0 to 1 that is far from linear: slow below 0.5, quick above it. These points give the same
+# sentence lengths as `say` for Yuna (Premium) and Siri Voice 1 (measured December 2026).
+AV_RATE = [(80, 0.25), (100, 0.31), (120, 0.38), (145, 0.44), (170, 0.5), (195, 0.516), (220, 0.534), (300, 0.58)]
+
+
+def av_rate(wpm):
+    if wpm <= AV_RATE[0][0]:
+        return AV_RATE[0][1]
+    for (x0, y0), (x1, y1) in zip(AV_RATE, AV_RATE[1:]):
+        if wpm <= x1:
+            return round(y0 + (y1 - y0) * (wpm - x0) / (x1 - x0), 3)
+    return AV_RATE[-1][1]
+
+
+class SwiftVoices:
+    """tools/voices.swift, run by Apple's `swift` tool: Apple's speech API, which can use the Siri
+    voices that `say` cannot (macOS shows them only to Apple-signed programs, so the script is not
+    compiled into a binary of our own). One process runs for the life of the server and takes one
+    request at a time."""
+
+    def __init__(self):
+        self.proc = None
+        self.lock = threading.Lock()
+        self.voices = []
+
+    @staticmethod
+    def usable():
+        # /usr/bin/swift offers to install the developer tools when they are missing: check first
+        if not os.path.exists(SWIFT_HELPER) or not shutil.which("swift"):
+            return False
+        try:
+            return subprocess.run(["xcode-select", "-p"], capture_output=True, timeout=10).returncode == 0
+        except Exception:
+            return False
+
+    def _read(self, timeout):
+        ready, _, _ = select.select([self.proc.stdout], [], [], timeout)
+        line = self.proc.stdout.readline() if ready else ""
+        return json.loads(line) if line.strip() else None
+
+    def _stop(self):
+        if self.proc is not None:
+            try:
+                self.proc.kill()
+                self.proc.wait(timeout=5)
+            except Exception:
+                pass
+        self.proc = None
+
+    def _start(self):
+        self.proc = subprocess.Popen(["swift", SWIFT_HELPER, "serve"], cwd=ROOT, stdin=subprocess.PIPE,
+                                     stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                     text=True, encoding="utf-8", bufsize=1)
+        hello = self._read(180)  # the first run compiles the script
+        if not hello or not hello.get("ready"):
+            self._stop()
+            raise RuntimeError("the speech helper did not start")
+        self.voices = hello.get("voices") or []
+
+    def start(self):
+        """Starts the helper if it can run here; returns the Korean voices it sees."""
+        with self.lock:
+            if self.proc is None and self.usable():
+                self._start()
+            return self.voices
+
+    def render(self, voice_id, rate, text, out):
+        with self.lock:
+            if self.proc is None or self.proc.poll() is not None:
+                self._start()
+            try:
+                self.proc.stdin.write(json.dumps({"voice": voice_id, "rate": rate, "text": text, "out": out}) + "\n")
+                self.proc.stdin.flush()
+                res = self._read(60)
+            except (OSError, ValueError):
+                res = None
+            if res is None:
+                self._stop()  # restarted on the next request
+                raise RuntimeError("the speech helper did not answer")
+            if not res.get("ok"):
+                raise RuntimeError(res.get("error") or "the speech helper failed")
+
+
+SWIFT = SwiftVoices()
 
 
 def _lock_for(key):
@@ -96,20 +186,93 @@ def probe_voices():
                 if any(v["label"] == label for v in found):
                     continue
                 found.append({"name": name, "label": label, "base": base, "quality": quality,
-                              "gender": GENDER.get(base, "")})
+                              "gender": GENDER.get(base, ""), "engine": "say", "natural": bool(quality)})
             if os.path.exists(path):
                 os.remove(path)
     finally:
         shutil.rmtree(tmpdir, ignore_errors=True)
-    # Yuna first (the standard voice), and her best download first: Premium, then Enhanced, then compact.
-    # A request for plain "Yuna" is served by the first entry.
-    rank = {"Premium": 0, "Enhanced": 1, "": 2}
-    found.sort(key=lambda v: (0 if v["base"] == "Yuna" else 1, rank[v["quality"]], v["label"]))
-    _voices.update(ready=True, list=found)
+    # The natural voices through the helper: Premium and Enhanced downloads, and the Siri voices.
+    # Each replaces its `say` twin, which stays as the fallback if the helper fails.
+    try:
+        helper = SWIFT.start()
+    except Exception as e:
+        print("Speech helper unavailable, using say only: {}".format(e))
+        helper = []
+    for v in helper:
+        siri = bool(v.get("siri"))
+        if not str(v.get("language", "")).startswith("ko") or (not siri and int(v.get("quality") or 0) < 2):
+            continue
+        base = "Siri" if siri else v["name"].split(" (")[0]
+        quality = "Siri" if siri else ("Premium" if int(v["quality"]) >= 3 else "Enhanced")
+        label = "Siri {}".format(v["name"]) if siri else "{} ({})".format(base, quality)
+        twin = next((x for x in found if x["label"] == label), None)
+        if twin:
+            found.remove(twin)
+        found.append({"name": v["id"], "label": label, "base": base, "quality": quality,
+                      "gender": v.get("gender") or GENDER.get(base, ""), "engine": "swift",
+                      "say": twin["name"] if twin else None, "natural": True})
+    # Natural voices first, then Yuna before the rest, and her best download first.
+    rank = {"Premium": 0, "Enhanced": 1, "Siri": 2, "": 3}
+    found.sort(key=lambda v: (0 if v["natural"] else 1, 0 if v["base"] == "Yuna" else 1, rank[v["quality"]], v["label"]))
+    _voices.update(ready=True, list=found, roles=pick_roles(found))
+
+
+def pick_roles(voices):
+    """Who reads what: the woman (and, by default, single words and sentences) and the man in dialogues.
+    The man is a natural male voice; failing that, the woman lowered (None) if she is natural; and on a
+    Mac with neither, an older male voice."""
+    women = [v for v in voices if v["gender"] == "f"]
+    woman = next((v for v in women if v["natural"] and v["base"] == "Yuna"), None) \
+        or next((v for v in women if v["natural"]), None) \
+        or next((v for v in voices if v["base"] == "Yuna"), None) or (voices[0] if voices else None)
+    man = next((v for v in voices if v["gender"] == "m" and v["natural"]), None)
+    if man is None and not (woman and woman["natural"]):
+        man = next((v for n in ("Reed", "Eddy") for v in voices if v["base"] == n), None)
+    return {"woman": woman["name"] if woman else None, "man": man["name"] if man else None}
+
+
+def find_voice(name):
+    """The listed voice with this name; anything else (such as plain "Yuna") gets the woman's voice."""
+    voices = _voices["list"]
+    by_name = {v["name"]: v for v in voices}
+    if name in by_name:
+        return by_name[name]
+    woman = _voices["roles"].get("woman")
+    if woman in by_name:
+        return by_name[woman]
+    return voices[0] if voices else {"name": "Yuna", "engine": "say"}
+
+
+def say_to(name, rate, text, out):
+    fd, txt = tempfile.mkstemp(suffix=".txt", prefix="baeum-")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(text)
+        cmd = ["say", "-v", name, "-r", str(rate), "-f", txt, "-o", out, "--file-format=m4af", "--data-format=aac"]
+        res = subprocess.run(cmd, capture_output=True, timeout=60)
+        if res.returncode != 0 or not os.path.exists(out) or os.path.getsize(out) == 0:
+            raise RuntimeError("say failed: " + res.stderr.decode("utf-8", "replace")[:200])
+    finally:
+        os.remove(txt)
+
+
+def render_to(voice, rate, text, out):
+    if voice.get("engine") == "swift":
+        try:
+            SWIFT.render(voice["name"], av_rate(rate), text, out)
+            if os.path.exists(out) and os.path.getsize(out) > 0:
+                return
+            raise RuntimeError("the speech helper wrote no audio")
+        except Exception as e:
+            if not voice.get("say"):
+                raise
+            print("{} through the helper failed ({}); using say".format(voice["label"], e))
+            return say_to(voice["say"], rate, text, out)
+    say_to(voice["name"], rate, text, out)
 
 
 def tts_file(text, voice, rate):
-    key = hashlib.sha1("{}|{}|{}".format(voice, rate, text).encode("utf-8")).hexdigest()
+    key = hashlib.sha1("{}|{}|{}".format(voice["name"], rate, text).encode("utf-8")).hexdigest()
     path = os.path.join(CACHE, key[:2], key + ".m4a")
     if os.path.exists(path) and os.path.getsize(path) > 0:
         return path
@@ -117,19 +280,11 @@ def tts_file(text, voice, rate):
         if os.path.exists(path) and os.path.getsize(path) > 0:
             return path
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        fd, txt = tempfile.mkstemp(suffix=".txt", prefix="baeum-")
-        tmp_out = path + ".part.m4a"
+        tmp_out = path + ".part.m4a"  # the helper picks the file type from the .m4a ending
         try:
-            with os.fdopen(fd, "w", encoding="utf-8") as f:
-                f.write(text)
-            cmd = ["say", "-v", voice, "-r", str(rate), "-f", txt, "-o", tmp_out,
-                   "--file-format=m4af", "--data-format=aac"]
-            res = subprocess.run(cmd, capture_output=True, timeout=60)
-            if res.returncode != 0 or not os.path.exists(tmp_out) or os.path.getsize(tmp_out) == 0:
-                raise RuntimeError("say failed: " + res.stderr.decode("utf-8", "replace")[:200])
+            render_to(voice, rate, text, tmp_out)
             os.replace(tmp_out, path)
         finally:
-            os.remove(txt)
             if os.path.exists(tmp_out):
                 os.remove(tmp_out)
     return path
@@ -191,7 +346,7 @@ class Handler(SimpleHTTPRequestHandler):
         if url.path == "/api/health":
             return self._json({"ok": True, "version": VERSION, "say": have_say(), "voicesReady": _voices["ready"]})
         if url.path == "/api/voices":
-            return self._json({"ready": _voices["ready"], "voices": _voices["list"]})
+            return self._json({"ready": _voices["ready"], "voices": _voices["list"], "roles": _voices["roles"]})
         if url.path == "/api/progress":
             try:
                 return self._json({"progress": read_progress()})
@@ -231,11 +386,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json({"error": "Text must be 1-{} characters".format(MAX_TEXT)}, 400)
         if not have_say():
             return self._json({"error": "No macOS speech on this machine"}, 501)
-        allowed = [v["name"] for v in _voices["list"]] or ["Yuna"]
-        if voice not in allowed:
-            voice = allowed[0]
         try:
-            path = tts_file(text, voice, rate)
+            path = tts_file(text, find_voice(voice), rate)
         except Exception as e:
             return self._json({"error": str(e)}, 500)
         with open(path, "rb") as f:
