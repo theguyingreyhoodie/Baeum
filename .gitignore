@@ -1,0 +1,10 @@
+# your progress and its backups
+userdata/
+# generated audio
+cache/
+# built launcher (it records this folder's path)
+Baeum.app/
+# design-check screenshots
+.taste-skill/
+.DS_Store
+__pycache__/

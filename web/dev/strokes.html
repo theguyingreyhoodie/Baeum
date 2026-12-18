@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Stroke sheet</title>
+<style>
+ body{font-family:"Apple SD Gothic Neo",sans-serif;margin:16px;background:#fff}
+ .grid{display:grid;grid-template-columns:repeat(12,96px);gap:6px}
+ .cell{border:1px solid #eee;position:relative}
+ .cell span{position:absolute;right:4px;bottom:2px;font-size:18px;color:#999}
+ svg{display:block;width:96px;height:96px}
+ path{fill:none;stroke:#1f201d;stroke-width:6.5;stroke-linecap:round;stroke-linejoin:round}
+ path.s0{stroke:#1b6e66}
+ text{font-size:9px;fill:#c00}
+</style></head><body>
+<div class="grid" id="g"></div>
+<script type="module">
+import { syllableStrokes, jamoStrokes, toPath } from '../js/lib/strokes.js';
+const list = (new URLSearchParams(location.search).get('t') || '가나다라마바사아자차카타파하고노도로모보소오조초코토포호구누두루무부수우주추쿠투푸후그느드르므브스으즈츠크트프흐기니디리미비시이지치키티피히각난닫랄맘밥삿앙잦찿캌탙팦핳곡논돋롤몸봅솟옹좆촟콬톹퐆훟값닭읽않많없앉젊넓핥읊옳과궈귀괴의왜웨뭐왕원쉽뛰쐐빵딸꽃쌀짜뿌땅깡ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎㄲㄸㅃㅆㅉㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣㅐㅒㅔㅖㅘㅙㅚㅝㅞㅟㅢ한국어배움읽기쓰기말하기듣기');
+const g = document.getElementById('g');
+for (const ch of list) {
+  const r = /[가-힣]/.test(ch) ? syllableStrokes(ch) : jamoStrokes(ch);
+  const cell = document.createElement('div'); cell.className = 'cell';
+  cell.innerHTML = `<svg viewBox="0 0 100 100">${r.strokes.map((s,i)=>`<path class="s${i===0?0:1}" d="${toPath(s)}"/>`).join('')}</svg><span>${ch}</span>`;
+  g.appendChild(cell);
+}
+window.__done = true;
+</script></body></html>

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Baeum · Korean for TOPIK I</title>
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <a class="skip" href="#view">Skip to content</a>
+  <div class="shell">
+    <aside class="sidebar" id="sidebar" aria-label="Main">
+      <a class="brand" href="#/today" aria-label="Baeum, today">
+        <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#1b6e66"/><path d="M8.5 9v13M14.5 9v13M8.5 15.5h6M8.5 22h6M19 9v13M19 15.5h6M25 9v13" stroke="#fff" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>
+        <span class="brand-text"><span class="brand-name">Baeum <span lang="ko">배움</span></span><span class="brand-scope" id="scope">TOPIK I</span></span>
+      </a>
+      <nav class="nav" id="nav">
+        <a href="#/today" data-route="today"><span>Today</span><span class="ko" lang="ko">오늘</span></a>
+        <p class="nav-group">Learn</p>
+        <a href="#/hangul" data-route="hangul"><span>Hangul</span><span class="ko" lang="ko">한글</span></a>
+        <a href="#/write" data-route="write"><span>Writing</span><span class="ko" lang="ko">쓰기</span></a>
+        <a href="#/speak" data-route="speak"><span>Pronunciation</span><span class="ko" lang="ko">발음</span></a>
+        <p class="nav-group">Build</p>
+        <a href="#/words" data-route="words"><span>Words</span><span class="count" id="due-count"></span></a>
+        <a href="#/grammar" data-route="grammar"><span>Grammar</span><span class="ko" lang="ko">문법</span></a>
+        <a href="#/sentences" data-route="sentences"><span>Sentences</span><span class="ko" lang="ko">문장</span></a>
+        <a href="#/numbers" data-route="numbers"><span>Numbers</span><span class="ko" lang="ko">숫자</span></a>
+        <p class="nav-group">Exam</p>
+        <a href="#/topik" data-route="topik"><span>TOPIK practice</span><span class="ko" lang="ko">모의고사</span></a>
+        <a href="#/progress" data-route="progress"><span>Progress</span><span class="ko" lang="ko">기록</span></a>
+      </nav>
+      <div class="sidebar-foot">
+        <a href="#/settings" data-route="settings" class="nav-foot"><span>Settings</span></a>
+        <p class="sync" id="sync" aria-live="polite"></p>
+      </div>
+    </aside>
+    <header class="topbar">
+      <button class="icon-btn ghost" id="menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="sidebar">
+        <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M3 6h14M3 10h14M3 14h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
+      <span class="topbar-title" id="topbar-title">Baeum</span>
+    </header>
+    <main id="view" class="canvas" tabindex="-1"></main>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
