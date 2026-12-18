@@ -1,6 +1,6 @@
 // Numbers: prices, times, ages, dates and counters — read them, and hear them and write the digits.
 import { sino, native, withCounter, time, price, month, sameReading } from '../lib/numbers.js';
-import { sayBtn, bindSay } from '../lib/widgets.js';
+import { sayBtn, sayWord, bindSay } from '../lib/widgets.js';
 import * as speech from '../lib/speech.js';
 import { esc, head, shuffle, pick, fmtNum } from '../lib/ui.js';
 
@@ -83,7 +83,7 @@ export default {
         if (!ok) b.classList.add('wrong');
         mark(ok, q);
         speech.speak(q.reading);
-        body.querySelector('#fb').innerHTML = `<div class="feedback ${ok ? 'ok' : 'no'}">${ok ? 'Right' : 'It is'}: ${sayBtn(q.reading)} <span class="ko-ans" lang="ko">${esc(q.reading)}</span></div><div class="actions end mt"><button class="btn primary" data-n>Next</button></div>`;
+        body.querySelector('#fb').innerHTML = `<div class="feedback ${ok ? 'ok' : 'no'}">${ok ? 'Right' : 'It is'}: ${sayWord(q.reading)} <span class="ko-ans" lang="ko">${esc(q.reading)}</span></div><div class="actions end mt"><button class="btn primary" data-n>Next</button></div>`;
         body.querySelector('[data-n]').onclick = () => { round++; show(); };
         body.querySelector('[data-n]').focus();
       }));
@@ -91,7 +91,7 @@ export default {
     function listen(q) {
       body.innerHTML = `<div class="stage">
         <div class="stage-top"><span>Listen and write the ${esc(q.en)} in digits${q.digits.includes(':') ? ' (like 3:30)' : q.digits.includes('/') ? ' (month/day, like 6/10)' : ''}</span><span class="num">${round + 1} of ${ROUNDS} · ${right} right</span></div>
-        <div class="stage-center">${sayBtn(q.reading, { big: true, label: 'Play again' })}</div>
+        <div class="stage-center"><div class="actions center">${sayWord(q.reading, { big: true, label: 'Play again' })}</div></div>
         <div class="input-row" style="max-width:420px;margin:0 auto"><label class="sr" for="dg">Digits</label><input id="dg" class="input" inputmode="numeric" autocomplete="off" style="flex:1;font-size:22px;height:52px"><button class="btn primary" data-act="check">Check</button></div>
         <div id="fb" aria-live="polite"></div></div>`;
       speech.speak(q.reading);

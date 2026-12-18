@@ -9,6 +9,13 @@ export function sayBtn(text, { slow = false, label, big = false, male = false } 
   return `<button type="button" class="icon-btn${big ? ' big' : ''}" data-say="${esc(text)}"${slow ? ' data-slow="1"' : ''}${male ? ' data-male="1"' : ''} aria-label="${esc(label || (slow ? 'Play slowly' : 'Play'))}" title="${esc(label || (slow ? 'Slowly' : 'Listen'))}">${slow ? ICON.slow : ICON.play}</button>`;
 }
 
+// A word, phrase or sentence: its play button with a Slow button beside it. (Single letters and the
+// syllables that show them keep the play button alone.) ghost: the quieter style used inside lists.
+export function sayWord(text, { ghost = false, ...opts } = {}) {
+  const play = sayBtn(text, opts), slow = sayBtn(text, { slow: true, label: `Play ${text} slowly` });
+  return ghost ? play.replace('class="icon-btn', 'class="icon-btn ghost') + slow.replace('class="btn small"', 'class="btn small ghost"') : play + slow;
+}
+
 // One delegated listener per screen for every [data-say] button.
 export function bindSay(root) {
   const fn = (e) => {

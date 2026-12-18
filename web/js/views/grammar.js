@@ -3,7 +3,7 @@
 import { GRAMMAR, GROUPS, grammarById } from '../data/grammar.js';
 import { VOCAB } from '../data/vocab.js';
 import { conjugate, accepted, ENDINGS, classify, vowelHarmonyNote } from '../lib/conjugate.js';
-import { sayBtn, bindSay, pronLine } from '../lib/widgets.js';
+import { sayBtn, sayWord, bindSay, pronLine } from '../lib/widgets.js';
 import { koField } from '../lib/keyboard.js';
 import * as speech from '../lib/speech.js';
 import { esc, head, shuffle, sample, normKo } from '../lib/ui.js';
@@ -63,7 +63,7 @@ function detail(root, g, app, startDrill) {
           <div class="rows">${g.form.map(([when, form, ex]) => `<div class="row" style="min-height:52px"><span class="grow"><span class="row-sub" style="display:block;margin:0">${esc(when)}</span><span class="row-title" lang="ko">${esc(form)}</span></span>${ex ? `<span class="ko-sm muted" lang="ko" style="text-align:right">${esc(ex)}</span>` : ''}</div>`).join('')}</div></div>
       </div></section>
       <section class="panel s12"><div class="panel-head"><h2 class="section">Examples</h2><span class="meta">Listen, then say them aloud</span></div>
-        <div class="rows">${g.examples.map(([ko, en]) => `<div class="row">${sayBtn(ko)}<span class="grow"><span class="ko-sm" lang="ko" style="display:block">${esc(ko)}</span><span class="row-sub" style="display:block">${esc(en)}${pronLine(ko, { rr: false }) ? ' · ' + pronLine(ko, { rr: false }) : ''}</span></span></div>`).join('')}</div></section>
+        <div class="rows">${g.examples.map(([ko, en]) => `<div class="row">${sayWord(ko, { ghost: true })}<span class="grow"><span class="ko-sm" lang="ko" style="display:block">${esc(ko)}</span><span class="row-sub" style="display:block">${esc(en)}${pronLine(ko, { rr: false }) ? ' · ' + pronLine(ko, { rr: false }) : ''}</span></span></div>`).join('')}</div></section>
       ${table(g)}
     </div></div></div>`;
   const offSay = bindSay(root);
@@ -141,7 +141,7 @@ function drill(body, g, app) {
     store.bump('grammar');
     if (!ok) store.mistake('grammar', g.id, `${g.ko}: ${full}`);
     store.save();
-    body.querySelector('#fb').innerHTML = `<div class="feedback ${ok ? 'ok' : 'no'}">${ok ? 'Right. ' : ''}${extra}<div class="actions mt">${sayBtn(full)}<span class="ko-sm" lang="ko">${esc(full)}</span><span class="small">${pronLine(full, { rr: false })}</span></div></div>
+    body.querySelector('#fb').innerHTML = `<div class="feedback ${ok ? 'ok' : 'no'}">${ok ? 'Right. ' : ''}${extra}<div class="actions mt">${sayWord(full)}<span class="ko-sm" lang="ko">${esc(full)}</span><span class="small">${pronLine(full, { rr: false })}</span></div></div>
       <div class="actions end mt"><button class="btn primary" data-n>Next</button></div>`;
     speech.speak(full);
     const n = body.querySelector('[data-n]');

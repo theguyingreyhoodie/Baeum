@@ -3,7 +3,7 @@
 import { LESSONS, RULE_WORDS } from '../data/lessons.js';
 import { LETTERS, compose, decompose, sampleSyllable, VOWEL_SET } from '../lib/hangul.js';
 import { createWriter, strokeSVG, REASON_TEXT } from '../lib/writer.js';
-import { sayBtn, bindSay, pronLine, ruleChips } from '../lib/widgets.js';
+import { sayBtn, sayWord, bindSay, pronLine, ruleChips } from '../lib/widgets.js';
 import * as speech from '../lib/speech.js';
 import { esc, head, shuffle, sample, localDate, ICON, toast } from '../lib/ui.js';
 import { RULES } from '../lib/pronounce.js';
@@ -92,7 +92,7 @@ function letterPage(root, ch, app) {
         </section>
         <section class="panel">
           <div class="panel-head"><h2 class="section">Example word</h2></div>
-          <div class="actions">${sayBtn(info.ex[0])}<span class="ko-md" lang="ko">${esc(info.ex[0])}</span><span class="muted">${esc(info.ex[1])}</span></div>
+          <div class="actions">${sayWord(info.ex[0])}<span class="ko-md" lang="ko">${esc(info.ex[0])}</span><span class="muted">${esc(info.ex[1])}</span></div>
           <p class="small mt">${pronLine(info.ex[0])}</p>
         </section>
       </div>
@@ -152,7 +152,7 @@ function lessonRunner(root, id, app) {
     if (!lesson.letters.length) {
       frame(`<div class="g12"><div class="s12 stage"><p class="lead">${esc(lesson.intro)}</p>
         <div class="rows">${Object.entries(RULE_WORDS).slice(0, 8).map(([id, list]) => `<div class="row"><span class="grow"><span class="row-title">${esc(RULES[id].name)} <span class="muted" lang="ko">${esc(RULES[id].ko)}</span></span><span class="row-sub" style="display:block">${esc(RULES[id].text)}</span></span>
-          <span class="actions" style="flex:none">${list.slice(0, 2).map((w) => `${sayBtn(w)}<span lang="ko" class="ko-sm">${esc(w)}</span><span class="small">${pronLine(w, { rr: false })}</span>`).join('<span style="width:10px"></span>')}</span></div>`).join('')}</div>
+          <span class="actions" style="flex:none">${list.slice(0, 2).map((w) => `${sayWord(w, { ghost: true })}<span lang="ko" class="ko-sm">${esc(w)}</span><span class="small">${pronLine(w, { rr: false })}</span>`).join('<span style="width:10px"></span>')}</span></div>`).join('')}</div>
         <div class="actions end"><button class="btn primary" data-go>Next: listen</button></div></div></div>`);
       root.querySelector('[data-go]').onclick = next;
       return;
@@ -169,7 +169,7 @@ function lessonRunner(root, id, app) {
             <div><span class="ko-xl" lang="ko">${ch}</span> <span class="ko-md muted" lang="ko" style="margin-left:12px">${esc(info.name)}</span></div>
             <p class="prose">${esc(info.sound)}</p>
             <div class="actions">${sayBtn(syl, { big: true, label: `Hear ${syl}` })}<span class="ko-lg" lang="ko">${syl}</span><span class="rr">${esc(pronLine(syl, { rr: true }).replace(/<[^>]+>/g, ''))}</span></div>
-            <div class="actions">${sayBtn(info.ex[0])}<span class="ko-md" lang="ko">${esc(info.ex[0])}</span><span class="muted">${esc(info.ex[1])}</span></div>
+            <div class="actions">${sayWord(info.ex[0])}<span class="ko-md" lang="ko">${esc(info.ex[0])}</span><span class="muted">${esc(info.ex[1])}</span></div>
           </div>
         </div>
         <div class="actions end"><span class="small muted num">${st.i + 1} of ${lesson.letters.length}</span>
@@ -246,7 +246,7 @@ function lessonRunner(root, id, app) {
     frame(`<div class="stage">
       <div class="stage-top"><span>Read it aloud, then choose what it means</span><span class="num">${st.i + 1} of ${st.items.length}</span></div>
       <div class="stage-center"><span class="ko-xl" lang="ko">${esc(w)}</span>
-        <div class="actions center">${sayBtn(w, { label: 'Check by listening' })}<span class="small muted">Say it yourself first, then listen</span></div>
+        <div class="actions center">${sayWord(w, { label: 'Check by listening' })}<span class="small muted">Say it yourself first, then listen</span></div>
         <p class="small" id="pl" hidden>${pronLine(w, { rr: true })}</p></div>
       <div class="choices">${opts.map((o, k) => `<button class="choice" data-opt="${esc(o)}"><span class="n">${k + 1}</span>${esc(o)}</button>`).join('')}</div>
       <div id="fb" aria-live="polite"></div></div>`);

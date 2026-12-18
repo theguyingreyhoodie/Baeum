@@ -5,7 +5,7 @@ import { GRAMMAR } from '../data/grammar.js';
 import { newCard, schedule, preview, dueList, isKnown, nextNew, counts } from '../lib/srs.js';
 import { newWordsPerDay } from '../lib/plan.js';
 import { conjugate } from '../lib/conjugate.js';
-import { sayBtn, bindSay, pronLine } from '../lib/widgets.js';
+import { sayBtn, sayWord, bindSay, pronLine } from '../lib/widgets.js';
 import { koField } from '../lib/keyboard.js';
 import * as speech from '../lib/speech.js';
 import { esc, head, seg, shuffle, sample, relDue, fmtNum, normKo, dialog, ICON } from '../lib/ui.js';
@@ -40,12 +40,12 @@ export function wordCard(w, { full = true } = {}) {
   const ex = full ? examplesFor(w) : [];
   const f = forms(w);
   return `<div class="stack" style="gap:10px;align-items:center;text-align:center">
-    <div class="actions center">${sayBtn(w.ko, { big: true })}<span class="ko-xl" lang="ko" style="font-size:64px">${esc(w.ko)}</span></div>
+    <div class="actions center">${sayWord(w.ko, { big: true })}<span class="ko-xl" lang="ko" style="font-size:64px">${esc(w.ko)}</span></div>
     <p class="ko-sm">${pronLine(w.ko)}</p>
     <p class="prompt-en">${esc(w.en)}</p>
     <p class="small muted">${esc(POS[w.pos] || w.pos)} · ${esc(TOPICS[w.topic]?.en || '')}${w.irr ? ` · ${esc(w.irr)} irregular` : ''}</p>
     ${f ? `<p class="ko-sm" lang="ko">${esc(f)}</p>` : ''}
-    ${ex.length ? `<div class="stack" style="gap:6px;margin-top:6px">${ex.map(([ko, en]) => `<p><span class="ko-sm" lang="ko">${esc(ko)}</span> ${sayBtn(ko).replace('icon-btn', 'icon-btn ghost')}<br><span class="small muted">${esc(en)}</span></p>`).join('')}</div>` : ''}
+    ${ex.length ? `<div class="stack" style="gap:6px;margin-top:6px">${ex.map(([ko, en]) => `<p><span class="ko-sm" lang="ko">${esc(ko)}</span> ${sayWord(ko, { ghost: true })}<br><span class="small muted">${esc(en)}</span></p>`).join('')}</div>` : ''}
   </div>`;
 }
 
@@ -135,8 +135,8 @@ function session(root, app, kind) {
     body.innerHTML = `${bar()}<div class="stage" style="min-height:420px">
       <div class="stage-top"><span>${m === 'recall' ? 'Write it in Korean' : m === 'listen' ? 'What does it mean? Listen' : 'What does it mean?'}</span><span class="num">${i + 1} of ${queue.length}</span></div>
       <div class="stage-center" id="front">
-        ${m === 'recognise' ? `<div class="actions center">${sayBtn(w.ko)}<span class="ko-xl" lang="ko">${esc(w.ko)}</span></div>` : ''}
-        ${m === 'listen' ? `${sayBtn(w.ko, { big: true, label: 'Play again' })}<p class="small muted">Listen first. The word appears when you turn the card.</p>` : ''}
+        ${m === 'recognise' ? `<div class="actions center">${sayWord(w.ko)}<span class="ko-xl" lang="ko">${esc(w.ko)}</span></div>` : ''}
+        ${m === 'listen' ? `<div class="actions center">${sayWord(w.ko, { big: true, label: 'Play again' })}</div><p class="small muted">Listen first. The word appears when you turn the card.</p>` : ''}
         ${m === 'recall' ? `<p class="prompt-en">${esc(w.en)}</p><p class="small muted">${esc(POS[w.pos] || '')}</p><div id="f" style="width:min(520px,100%)"></div>` : ''}
       </div>
       <div id="back"></div>
@@ -200,7 +200,7 @@ function session(root, app, kind) {
     const pool = VOCAB.filter((x) => x.id !== w.id && x.topic === w.topic && x.en !== w.en);
     const opts = shuffle([w, ...sample(pool.length >= 3 ? pool : VOCAB.filter((x) => x.id !== w.id), 3)]);
     body.innerHTML = `${bar()}<div class="stage"><div class="stage-top"><span>What does it mean?</span><span class="num">${i + 1} of ${queue.length}</span></div>
-      <div class="stage-center"><div class="actions center">${sayBtn(w.ko)}<span class="ko-lg" lang="ko">${esc(w.ko)}</span></div></div>
+      <div class="stage-center"><div class="actions center">${sayWord(w.ko)}<span class="ko-lg" lang="ko">${esc(w.ko)}</span></div></div>
       <div class="choices">${opts.map((o, k) => `<button class="choice" data-id="${esc(o.id)}"><span class="n">${k + 1}</span>${esc(o.en)}</button>`).join('')}</div><div id="fb"></div></div>`;
     keyHandler = (e) => { if (/^Digit[1-4]$/.test(e.code)) body.querySelectorAll('[data-id]')[+e.code.slice(-1) - 1]?.click(); };
     body.querySelectorAll('[data-id]').forEach((b) => b.addEventListener('click', () => {

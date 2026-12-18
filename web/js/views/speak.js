@@ -4,7 +4,7 @@ import { PHRASES, MINIMAL_PAIRS, RULE_WORDS } from '../data/lessons.js';
 import { VOCAB } from '../data/vocab.js';
 import { explain, RULES } from '../lib/pronounce.js';
 import * as speech from '../lib/speech.js';
-import { sayBtn, bindSay, pronLine, ruleChips } from '../lib/widgets.js';
+import { sayBtn, sayWord, bindSay, pronLine, ruleChips } from '../lib/widgets.js';
 import { koField } from '../lib/keyboard.js';
 import { esc, head, seg, shuffle, sample, ICON } from '../lib/ui.js';
 
@@ -153,7 +153,7 @@ function pairs(body, store, id) {
     const target = set.items[Math.floor(Math.random() * set.items.length)];
     body.innerHTML = `<div class="stage">
       <div class="stage-top"><span>Which one did you hear? <span lang="ko">${esc(set.focus)}</span></span><span class="num">${round + 1} of ${rounds}</span></div>
-      <div class="stage-center">${sayBtn(target[0], { big: true, label: 'Play again' })}<p class="small muted">${esc(set.tip)}</p></div>
+      <div class="stage-center"><div class="actions center">${sayWord(target[0], { big: true, label: 'Play again' })}</div><p class="small muted">${esc(set.tip)}</p></div>
       <div class="choices ${set.items.length === 2 ? '' : 'four'}" style="${set.items.length === 3 ? 'grid-template-columns:repeat(3,1fr)' : ''}">${set.items.map(([w, en]) => `<button class="choice big" data-w="${esc(w)}"><span lang="ko">${esc(w)}</span></button>`).join('')}</div>
       <div id="fb" aria-live="polite"></div>
       <div class="actions"><a class="btn ghost" href="#/speak/pairs">All sets</a></div></div>`;
@@ -175,7 +175,7 @@ function pairs(body, store, id) {
   function sayEach() {
     body.innerHTML = `<div class="stage">
       <div class="stage-top"><span>You heard ${right} of ${rounds} right. Now say each one.</span><span lang="ko">${esc(set.focus)}</span></div>
-      <div class="rows">${set.items.map(([w, en], k) => `<div class="row"><span class="ko-md" lang="ko" style="min-width:90px">${esc(w)}</span><span class="grow muted">${esc(en)}</span>${sayBtn(w)}<button class="icon-btn" data-say-it="${k}" ${speech.canListen() ? '' : 'disabled'} aria-label="Say ${esc(w)}">${ICON.mic}</button><span class="small" data-res="${k}" style="min-width:180px"></span></div>`).join('')}</div>
+      <div class="rows">${set.items.map(([w, en], k) => `<div class="row"><span class="ko-md" lang="ko" style="min-width:90px">${esc(w)}</span><span class="grow muted">${esc(en)}</span>${sayWord(w)}<button class="icon-btn" data-say-it="${k}" ${speech.canListen() ? '' : 'disabled'} aria-label="Say ${esc(w)}">${ICON.mic}</button><span class="small" data-res="${k}" style="min-width:180px"></span></div>`).join('')}</div>
       <p class="small muted">${esc(set.tip)}</p>
       <div class="actions end"><a class="btn" href="#/speak/pairs">All sets</a><button class="btn primary" data-again>Again</button></div></div>`;
     body.querySelector('[data-again]').onclick = () => { round = 0; right = 0; show(); };
