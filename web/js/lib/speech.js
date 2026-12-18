@@ -21,16 +21,17 @@ export function stop() { gen++; halt(); }
 
 // Who reads it: 'woman' or 'man'. A dialogue line says (role, or male for the man); single words and
 // sentences go to the voice chosen in Settings, or to both taking turns: each play goes to the other
-// voice, whatever the word, so the voice never gives away which word it is. Without play (prefetching,
-// the recording comparison) it names the voice that read this text last, or that will read next.
+// voice, whatever the word, so the voice never gives away which word it is. Slow repeats the voice
+// that has just read the same text ("again, slowly"). Without play (prefetching, the recording
+// comparison) it names the voice that read this text last, or that will read next.
 let turn = 0;
 let last = { text: null, who: 'woman' };
-export function speaker(text, { male = false, role } = {}, play = false) {
+export function speaker(text, { male = false, role, slow = false } = {}, play = false) {
   if (male || role === 'man') return 'man';
   if (role === 'woman') return 'woman';
   const choice = settings().wordVoice;
   if (choice === 'woman' || choice === 'man') return choice;
-  if (!play) return last.text === text ? last.who : turn % 2 ? 'man' : 'woman';
+  if (!play || (slow && last.text === text)) return last.text === text ? last.who : turn % 2 ? 'man' : 'woman';
   last = { text, who: turn++ % 2 ? 'man' : 'woman' };
   return last.who;
 }
@@ -39,13 +40,13 @@ export function speaker(text, { male = false, role } = {}, play = false) {
 // played slower with the pitch allowed to drop, so the two speakers are easy to tell apart.
 const lowered = (who) => who === 'man' && (!settings().maleVoice || settings().maleVoice === 'lowered');
 
+// slow: the server reads it about 1.5 times as long, with the same voice.
 export function audioURL(text, opts = {}, who = speaker(text, opts)) {
   const s = settings();
   let rate = s.rate || 170;
-  if (opts.slow) rate = Math.round(rate * 0.72);
   if (lowered(who)) rate = Math.round(rate * 1.16);
   const voice = who === 'man' && !lowered(who) ? s.maleVoice : s.voice || 'Yuna';
-  return `/api/tts?text=${encodeURIComponent(text)}&voice=${encodeURIComponent(voice)}&rate=${rate}`;
+  return `/api/tts?text=${encodeURIComponent(text)}&voice=${encodeURIComponent(voice)}&rate=${rate}${opts.slow ? '&slow=1' : ''}`;
 }
 
 export function speak(text, opts = {}) {

@@ -61,6 +61,12 @@ SWIFT_HELPER = os.path.join(ROOT, "tools", "voices.swift")
 AV_RATE = [(80, 0.25), (100, 0.31), (120, 0.38), (145, 0.44), (170, 0.5), (195, 0.516), (220, 0.534), (300, 0.58)]
 
 
+# Slow (the Slow buttons): about 1.5 times as long as the normal reading, at any speed setting. The
+# voices stay natural down to the API's lowest rates; `say` voices are slowed by their words a minute.
+SLOW_AV_STEP = 0.4
+SLOW_SAY = 0.55
+
+
 def av_rate(wpm):
     if wpm <= AV_RATE[0][0]:
         return AV_RATE[0][1]
@@ -256,10 +262,12 @@ def say_to(name, rate, text, out):
         os.remove(txt)
 
 
-def render_to(voice, rate, text, out):
+def render_to(voice, rate, text, out, slow=False):
+    say_rate = max(80, round(rate * SLOW_SAY)) if slow else rate
     if voice.get("engine") == "swift":
         try:
-            SWIFT.render(voice["name"], av_rate(rate), text, out)
+            r = av_rate(rate)
+            SWIFT.render(voice["name"], max(0.05, round(r - SLOW_AV_STEP, 3)) if slow else r, text, out)
             if os.path.exists(out) and os.path.getsize(out) > 0:
                 return
             raise RuntimeError("the speech helper wrote no audio")
@@ -267,12 +275,12 @@ def render_to(voice, rate, text, out):
             if not voice.get("say"):
                 raise
             print("{} through the helper failed ({}); using say".format(voice["label"], e))
-            return say_to(voice["say"], rate, text, out)
-    say_to(voice["name"], rate, text, out)
+            return say_to(voice["say"], say_rate, text, out)
+    say_to(voice["name"], say_rate, text, out)
 
 
-def tts_file(text, voice, rate):
-    key = hashlib.sha1("{}|{}|{}".format(voice["name"], rate, text).encode("utf-8")).hexdigest()
+def tts_file(text, voice, rate, slow=False):
+    key = hashlib.sha1("{}|{}|{}{}".format(voice["name"], rate, text, "|slow" if slow else "").encode("utf-8")).hexdigest()
     path = os.path.join(CACHE, key[:2], key + ".m4a")
     if os.path.exists(path) and os.path.getsize(path) > 0:
         return path
@@ -282,7 +290,7 @@ def tts_file(text, voice, rate):
         os.makedirs(os.path.dirname(path), exist_ok=True)
         tmp_out = path + ".part.m4a"  # the helper picks the file type from the .m4a ending
         try:
-            render_to(voice, rate, text, tmp_out)
+            render_to(voice, rate, text, tmp_out, slow)
             os.replace(tmp_out, path)
         finally:
             if os.path.exists(tmp_out):
@@ -382,12 +390,13 @@ class Handler(SimpleHTTPRequestHandler):
         except ValueError:
             rate = 175
         rate = max(80, min(300, rate))
+        slow = (q.get("slow") or ["0"])[0] == "1"
         if not text or len(text) > MAX_TEXT:
             return self._json({"error": "Text must be 1-{} characters".format(MAX_TEXT)}, 400)
         if not have_say():
             return self._json({"error": "No macOS speech on this machine"}, 501)
         try:
-            path = tts_file(text, find_voice(voice), rate)
+            path = tts_file(text, find_voice(voice), rate, slow)
         except Exception as e:
             return self._json({"error": str(e)}, 500)
         with open(path, "rb") as f:
