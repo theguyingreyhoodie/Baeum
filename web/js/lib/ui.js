@@ -50,6 +50,9 @@ export const ICON = {
   keyboard: P('<rect x="1.5" y="4" width="13" height="8.5" rx="1.5"/><path d="M4 7h.01M6.5 7h.01M9 7h.01M11.5 7h.01M5 10h6"/>'),
 };
 
+// A colour token's value in the current theme (for canvases and charts, which take plain colours).
+export const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
 export function toast(msg, ms = 2200) {
   const t = document.getElementById('toast');
   if (!t) return;

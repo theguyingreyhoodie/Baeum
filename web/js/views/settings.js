@@ -9,7 +9,7 @@ export default {
     const s = store.data.settings;
     const section = (title, help, inner) => `<div class="g12" style="padding:28px 0;border-top:1px solid var(--rule)">
       <div class="s4"><h2 style="font-size:16px;font-weight:500">${title}</h2><p class="small muted" style="margin-top:6px;line-height:18px">${help}</p></div>
-      <div class="s8 panel stack" style="background:#fafafa;border-radius:16px;padding:16px 18px">${inner}</div></div>`;
+      <div class="s8 panel stack" style="background:var(--surface);border-radius:16px;padding:16px 18px">${inner}</div></div>`;
     root.innerHTML = `<div class="page">
       ${head('Settings', 'Changes save as you make them.', '<span class="small muted" id="saved" aria-live="polite"></span>')}
       ${section('Exam and plan', `The plan counts back from the exam: ${daysBetween(localDate(), s.examDate)} days left. New words per day are set from the words still to meet and the days before the last three weeks.`, `
@@ -24,6 +24,8 @@ export default {
         <div class="field"><label for="s-male">The man, in dialogues</label><select class="input" id="s-male"><option value="lowered">The woman, lowered</option></select><span class="help">TOPIK listening questions often ask what the man or the woman said.</span></div>
         <div class="field"><label for="s-rate">Speed</label><input type="range" id="s-rate" min="120" max="220" step="5" value="${s.rate}"><span class="help"><span id="rate-v">${s.rate}</span> words a minute · normal speech is about 170</span></div>
         <div class="actions"><button class="btn" id="s-test">Test both voices</button></div>`)}
+      ${section('Appearance', 'Dark is easier on the eyes at night. Match the Mac follows its Light or Dark appearance, and switches with it.', `
+        <div class="field"><label for="s-theme">Theme</label><select class="input" id="s-theme">${[['system', 'Match the Mac'], ['light', 'Light'], ['dark', 'Dark']].map(([v, t]) => `<option value="${v}" ${(s.theme || 'system') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>`)}
       ${section('Reading and typing', 'Romanization helps in the first weeks; turn it off once Hangul is easy, since TOPIK has none.', `
         <label class="actions" style="justify-content:space-between"><span><b style="font-weight:500">Show romanization</b><br><span class="small muted">gamsahamnida under 감사합니다</span></span><input type="checkbox" class="toggle" id="s-rr" ${s.romanization ? 'checked' : ''}></label>
         <label class="actions" style="justify-content:space-between"><span><b style="font-weight:500">On-screen Korean keyboard</b><br><span class="small muted">Typing works without it: the answer boxes turn your keys into Hangul (두벌식). Shift + Space switches 한/A.</span></span><input type="checkbox" class="toggle" id="s-kb" ${s.keyboard ? 'checked' : ''}></label>`)}
@@ -31,7 +33,7 @@ export default {
         <div class="field"><label for="s-len">Stroke checking</label><select class="input" id="s-len"><option value="0.8" ${s.leniency < 0.9 ? 'selected' : ''}>Strict</option><option value="1" ${s.leniency >= 0.9 && s.leniency < 1.15 ? 'selected' : ''}>Normal</option><option value="1.3" ${s.leniency >= 1.15 ? 'selected' : ''}>Relaxed</option></select></div>`)}
       ${section('Your data', store.online ? 'Saved on this Mac in Baeum/userdata/progress.json, with a dated backup each day (the last 21 are kept).' : 'The server is not reachable, so progress is kept in this browser only. Start Baeum with start.command to save to disk.', `
         <div class="actions"><button class="btn" id="s-export">Download a backup</button><label class="btn" for="s-import">Restore from a backup</label><input type="file" id="s-import" accept="application/json" hidden></div>
-        <div style="border-top:1px solid var(--rule);padding-top:14px"><p class="small" style="margin-bottom:10px"><b style="font-weight:500">Start over.</b> Deletes every word, lesson, score and day in your progress. The daily backups on disk stay.</p><button class="btn" id="s-reset" style="color:var(--negative);border-color:#efc4bd">Delete all progress…</button></div>`)}
+        <div style="border-top:1px solid var(--rule);padding-top:14px"><p class="small" style="margin-bottom:10px"><b style="font-weight:500">Start over.</b> Deletes every word, lesson, score and day in your progress. The daily backups on disk stay.</p><button class="btn" id="s-reset" style="color:var(--negative);border-color:var(--negative-line)">Delete all progress…</button></div>`)}
     </div>`;
     const saved = root.querySelector('#saved');
     const save = (msg = 'Saved') => { store.save(); saved.textContent = msg; clearTimeout(save._t); save._t = setTimeout(() => (saved.textContent = ''), 1600); app.refreshNav(); };
@@ -44,6 +46,8 @@ export default {
     bind('#s-rate', 'rate', (v) => +v, 'input');
     root.querySelector('#s-rate').addEventListener('input', (e) => (root.querySelector('#rate-v').textContent = e.target.value));
     bind('#s-words', 'wordVoice');
+    bind('#s-theme', 'theme');
+    root.querySelector('#s-theme').addEventListener('change', () => app.applyTheme());
     bind('#s-voice', 'voice');
     bind('#s-male', 'maleVoice');
     bind('#s-rr', 'romanization');

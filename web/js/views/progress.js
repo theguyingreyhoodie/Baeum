@@ -5,7 +5,7 @@ import { GRAMMAR } from '../data/grammar.js';
 import { LESSONS } from '../data/lessons.js';
 import { counts } from '../lib/srs.js';
 import { pace, phaseBounds, streak } from '../lib/plan.js';
-import { esc, head, localDate, addDays, daysBetween, fmtDate, parseDate } from '../lib/ui.js';
+import { esc, head, localDate, addDays, daysBetween, fmtDate, parseDate, cssVar } from '../lib/ui.js';
 import { letterMastery } from './hangul.js';
 
 export default {
@@ -66,7 +66,7 @@ export default {
     const C = window.Charts;
     if (!C) return;
     const small = (vals) => (Math.max(...vals) < 5 ? [0, 5, 10] : null);
-    C.line(root.querySelector('#c-words'), { labels: lineDays.map(label), series: [{ name: 'Words met', values: actual, colour: '#1b6e66' }, { name: 'Plan', values: planned, colour: '#a3a3a0' }], height: 330, legend: root.querySelector('#c-words-legend'), yTicks: small([...actual, ...planned]) });
+    C.line(root.querySelector('#c-words'), { labels: lineDays.map(label), series: [{ name: 'Words met', values: actual, colour: cssVar('--accent') }, { name: 'Plan', values: planned, colour: cssVar('--plan') }], height: 330, legend: root.querySelector('#c-words-legend'), yTicks: small([...actual, ...planned]) });
     C.bars(root.querySelector('#c-min'), { labels: days30.map(label), values: minutes, height: 170, highlight: 29, reference: { value: s.goalMinutes, label: 'Goal' } });
     C.bars(root.querySelector('#c-rev'), { labels: days30.map(label), values: reviews, height: 170, highlight: 29, yTicks: small(reviews) });
     if (data.tests.length >= 2) C.line(root.querySelector('#c-mock'), { labels: data.tests.map((t) => label(t.date)), series: [{ name: 'Total', values: data.tests.map((t) => t.total) }], height: 180, reference: { value: 140, label: 'Level 2' }, yTicks: [0, 50, 100, 150, 200] });

@@ -57,7 +57,7 @@ function overview(root, app) {
         <div class="letters">${CONS.map((c) => cell(data, c)).join('')}</div>
         <p class="small muted" style="margin:18px 0 10px">Vowels</p>
         <div class="letters">${VOWS.map((c) => cell(data, c)).join('')}</div>
-        <p class="small muted" style="margin-top:16px"><span class="pill accent">Filled</span> solid · <span class="pill" style="background:#fff;border:1px solid var(--accent-mid)">Outlined</span> met · plain: not yet</p>
+        <p class="small muted" style="margin-top:16px"><span class="pill accent">Filled</span> solid · <span class="pill" style="background:var(--raised);border:1px solid var(--accent-mid)">Outlined</span> met · plain: not yet</p>
       </section>
     </div></div>`;
 }

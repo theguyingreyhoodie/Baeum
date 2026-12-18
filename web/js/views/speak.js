@@ -6,7 +6,7 @@ import { explain, RULES } from '../lib/pronounce.js';
 import * as speech from '../lib/speech.js';
 import { sayBtn, sayWord, bindSay, pronLine, ruleChips } from '../lib/widgets.js';
 import { koField } from '../lib/keyboard.js';
-import { esc, head, seg, shuffle, sample, ICON } from '../lib/ui.js';
+import { esc, head, seg, shuffle, sample, ICON, cssVar } from '../lib/ui.js';
 
 export default {
   render(root, params, app) {
@@ -115,8 +115,8 @@ function sayIt(body, store, app, source = 'phrases') {
       result.querySelector('[data-act="mine"]').onclick = () => { speech.stop(); new Audio(myAudio).play(); };
       try {
         const [a, b] = await Promise.all([speech.decode(speech.audioURL(it.ko)), speech.decode(blob)]);
-        const d1 = speech.drawWave(result.querySelector('#wv1'), a, '#1b6e66');
-        const d2 = speech.drawWave(result.querySelector('#wv2'), b, '#1f201d');
+        const d1 = speech.drawWave(result.querySelector('#wv1'), a, cssVar('--accent'));
+        const d2 = speech.drawWave(result.querySelector('#wv2'), b, cssVar('--text'));
         result.querySelector('#durs').textContent = `${d1.toFixed(1)} s native · ${d2.toFixed(1)} s you`;
       } catch (e) { result.querySelector('#durs').textContent = 'Could not draw the sound'; }
       store.bump('speaking');

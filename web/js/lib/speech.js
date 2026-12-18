@@ -157,7 +157,7 @@ export async function decode(urlOrBlob) {
 }
 
 // Draw a waveform (and nothing else) into a canvas; trims leading and trailing silence.
-export function drawWave(canvas, buffer, color = '#1f201d') {
+export function drawWave(canvas, buffer, color = getComputedStyle(document.documentElement).getPropertyValue('--text').trim() || '#1f201d') {
   const ctx = canvas.getContext('2d');
   const W = canvas.width = canvas.clientWidth * devicePixelRatio, H = canvas.height = canvas.clientHeight * devicePixelRatio;
   ctx.clearRect(0, 0, W, H);

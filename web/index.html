@@ -5,6 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Baeum · Korean for TOPIK I</title>
   <meta name="theme-color" content="#ffffff">
+  <script>
+    // Dark or light before the first paint; main.js keeps it in step with Settings and the Mac.
+    try {
+      var t = localStorage.getItem('baeum.theme') || 'system';
+      if (t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.dataset.theme = 'dark';
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', '#131412');
+      }
+    } catch (e) {}
+  </script>
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
   <link rel="preload" href="assets/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/app.css">

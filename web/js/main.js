@@ -31,7 +31,23 @@ export const app = {
   toast,
   complete(taskId) { store.task(taskId); },
   refreshNav,
+  applyTheme: () => applyTheme(),
 };
+
+// Appearance: Settings' theme ('system' follows the Mac) as html[data-theme], also kept in
+// localStorage so index.html can set it before the first paint. Only Progress draws its colours in
+// script (the charts), so only it is drawn again; every other screen follows through the CSS tokens,
+// and a drill in progress is never reset by the Mac switching to dark at sunset.
+const darkQuery = matchMedia('(prefers-color-scheme: dark)');
+function applyTheme() {
+  const choice = store.data.settings.theme || 'system';
+  const theme = choice === 'dark' || (choice !== 'light' && darkQuery.matches) ? 'dark' : 'light';
+  try { localStorage.setItem('baeum.theme', choice); } catch {}
+  if (document.documentElement.dataset.theme === theme) return;
+  document.documentElement.dataset.theme = theme;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#131412' : '#ffffff');
+  if (view.firstChild && parse().name === 'progress') route();
+}
 
 function parse() {
   const raw = location.hash.replace(/^#\/?/, '') || 'today';
@@ -131,6 +147,8 @@ async function pickVoices(tries = 0) {
 
 async function boot() {
   await store.init();
+  applyTheme();
+  darkQuery.addEventListener('change', applyTheme);
   speech.useSettings(() => store.data.settings);
   store.on(() => refreshNav());
   addEventListener('hashchange', route);

@@ -51,7 +51,7 @@ export default {
               <div class="actions"><span class="meta num">${minutesPlanned ? `About ${minutesPlanned} min left` : 'All done for today'}</span>${nextTask ? `<a class="btn primary small" href="${nextTask.route}">Start: ${esc(nextTask.title.split(':')[0])}</a>` : ''}</div></div>
             <div class="rows">${plan.tasks.map((t) => `
               <a class="row ${t.done ? 'done' : ''}" href="${t.route}">
-                <span aria-hidden="true" style="width:22px;height:22px;border-radius:50%;display:grid;place-items:center;flex:none;${t.done ? 'background:var(--text);color:#fff' : 'border:1.5px solid var(--control)'}">${t.done ? ICON.check.replace('<svg', '<svg width="12" height="12"') : ''}</span>
+                <span aria-hidden="true" style="width:22px;height:22px;border-radius:50%;display:grid;place-items:center;flex:none;${t.done ? 'background:var(--text);color:var(--on-ink)' : 'border:1.5px solid var(--control)'}">${t.done ? ICON.check.replace('<svg', '<svg width="12" height="12"') : ''}</span>
                 <span class="grow"><span class="row-title">${esc(t.title)}</span><span class="row-sub" style="display:block">${esc(t.detail)}</span></span>
                 <span class="small muted num" style="flex:none">${t.done ? 'Done' : t.minutes ? `${t.minutes} min` : ''}</span>
               </a>`).join('')}</div>
