@@ -103,7 +103,8 @@ export default {
       } catch (err) { toast('That file is not a Baeum backup'); }
     });
     root.querySelector('#s-reset').onclick = () => {
-      const d = dialog(`<h2 class="title" style="font-size:22px">Delete all progress?</h2><p>This removes ${Object.keys(store.data.cards).length} words, ${Object.keys(store.data.lessons).length} lessons, ${store.data.tests.length} mock tests and ${Object.keys(store.data.days).length} days of history from Baeum. Daily backups on disk are kept.</p>
+      const n = (k, word) => `${k} ${word}${k === 1 ? '' : 's'}`;
+      const d = dialog(`<h2 class="title" style="font-size:22px">Delete all progress?</h2><p>This removes ${n(Object.keys(store.data.cards).length, 'word')}, ${n(Object.keys(store.data.lessons).length, 'lesson')}, ${n(store.data.tests.length, 'mock test')} and ${n(Object.keys(store.data.days).length, 'day')} of history from Baeum. Daily backups on disk are kept.</p>
         <div class="field"><label for="conf">Type <b>delete</b> to confirm</label><input class="input" id="conf" autocomplete="off"></div>
         <div class="actions end"><button class="btn" data-no>Cancel</button><button class="btn primary" data-yes disabled style="background:var(--negative);border-color:var(--negative)">Delete all progress</button></div>`);
       const yes = d.querySelector('[data-yes]');
