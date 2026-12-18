@@ -39,7 +39,16 @@ Writing with a finger or an Apple Pencil is easier than with a trackpad. Start t
 
 ## Sound
 
-Korean audio comes from your Mac's own voices through `say`, and is cached in `cache/tts/`. Yuna is the main voice. For a much more natural Yuna, download **Yuna (Premium)** in *System Settings → Accessibility → Read & Speak (Spoken Content on older macOS) → System voice → Manage Voices*, then restart Baeum: it switches to her by itself, and lowers her pitch for the man in listening dialogues. Without her, the man gets another Korean voice (Reed or Eddy if present). Both voices can be changed in Settings.
+Korean audio comes from two natural voices on your Mac, and is cached in `cache/tts/`:
+
+- **Yuna (Premium)**, a woman, reads the 여 lines in dialogues and listening questions.
+- **Siri Voice 1**, a man, reads the 남 lines.
+
+Single words and sentences take turns between the two, so you get used to both: play a word twice to hear it from each. *Settings → Sound* can give them to one voice instead, and has *Test both voices*.
+
+To install the voices, open *System Settings → Accessibility → Read & Speak (Spoken Content on older macOS) → System voice → Manage Voices*, search for Korean, and download **Yuna (Premium)** and **Siri Voice 1**. Then restart Baeum (`pkill -f "Baeum/server.py"`, then open `Baeum.app`); it picks them up by itself.
+
+`say` cannot use Siri voices, and Apple's speech API shows them only to programs Apple has signed. So the server runs `tools/voices.swift` with Apple's own `swift` tool, which comes with Xcode or its Command Line Tools. Without those tools, or if a macOS update hides the Siri voices, Baeum falls back to `say`: Yuna (Premium) reads everything, lowered for the man.
 
 ## Your data
 
@@ -57,7 +66,7 @@ Progress is saved in `userdata/progress.json`, with one dated backup a day in `u
 No build step and no dependencies: a Python standard-library server and ES modules.
 
 ```
-server.py                 static files, /api/progress (JSON file), /api/tts (macOS say → m4a, cached), /api/voices
+server.py                 static files, /api/progress (JSON file), /api/tts (speech → m4a, cached), /api/voices
 web/index.html, css/      the shell and styles
 web/js/main.js            router, onboarding, study timer
 web/js/lib/               hangul (Unicode), pronounce (sound rules + romanisation), conjugate (endings, irregulars),
@@ -66,6 +75,7 @@ web/js/lib/               hangul (Unicode), pronounce (sound rules + romanisatio
 web/js/data/              vocabulary, grammar, sentences, lessons and minimal pairs, TOPIK questions
 web/js/views/             one module per screen
 tests/                    node --test tests/
+tools/voices.swift        the speech helper: Apple's speech API (Yuna Premium, Siri voices), run by `swift`
 tools/e2e.mjs             end-to-end checks in headless Chrome (start a test server first, see below)
 ```
 
