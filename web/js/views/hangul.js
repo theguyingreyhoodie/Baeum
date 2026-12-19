@@ -92,7 +92,7 @@ function letterPage(root, ch, app) {
         </section>
         <section class="panel">
           <div class="panel-head"><h2 class="section">Example word</h2></div>
-          <div class="actions">${sayWord(info.ex[0])}<span class="ko-md" lang="ko">${esc(info.ex[0])}</span><span>${pronLine(info.ex[0], { rr: true, syllables: true })}</span><span class="muted">${esc(info.ex[1])}</span></div>
+          <div class="actions">${sayWord(info.ex[0])}<span class="ko-md" lang="ko">${esc(info.ex[0])}</span><span>${pronLine(info.ex[0], { rr: true })}</span><span class="muted">${esc(info.ex[1])}</span></div>
         </section>
       </div>
     </div></div>`;
@@ -168,7 +168,7 @@ function lessonRunner(root, id, app) {
             <div><span class="ko-xl" lang="ko">${ch}</span> <span class="ko-md muted" lang="ko" style="margin-left:12px">${esc(info.name)}</span></div>
             <p class="prose">${esc(info.sound)}</p>
             <div class="actions">${sayBtn(syl, { big: true, label: `Hear ${syl}` })}<span class="ko-lg" lang="ko">${syl}</span><span class="rr">${esc(pronLine(syl, { rr: true }).replace(/<[^>]+>/g, ''))}</span></div>
-            <div class="actions">${sayWord(info.ex[0])}<span class="ko-md" lang="ko">${esc(info.ex[0])}</span><span>${pronLine(info.ex[0], { rr: true, syllables: true })}</span><span class="muted">${esc(info.ex[1])}</span></div>
+            <div class="actions">${sayWord(info.ex[0])}<span class="ko-md" lang="ko">${esc(info.ex[0])}</span><span>${pronLine(info.ex[0], { rr: true })}</span><span class="muted">${esc(info.ex[1])}</span></div>
           </div>
         </div>
         <div class="actions end"><span class="small muted num">${st.i + 1} of ${lesson.letters.length}</span>
@@ -246,7 +246,7 @@ function lessonRunner(root, id, app) {
       <div class="stage-top"><span>Read it aloud, then choose what it means</span><span class="num">${st.i + 1} of ${st.items.length}</span></div>
       <div class="stage-center"><span class="ko-xl" lang="ko">${esc(w)}</span>
         <div class="actions center">${sayWord(w, { label: 'Check by listening' })}<span class="small muted">Say it yourself first, then listen</span></div>
-        <p class="small" id="pl" hidden>${pronLine(w, { rr: true, syllables: true })}</p></div>
+        <p class="small" id="pl" hidden>${pronLine(w, { rr: true })}</p></div>
       <div class="choices">${opts.map((o, k) => `<button class="choice" data-opt="${esc(o)}"><span class="n">${k + 1}</span>${esc(o)}</button>`).join('')}</div>
       <div id="fb" aria-live="polite"></div></div>`);
     root.querySelectorAll('[data-opt]').forEach((b) => b.addEventListener('click', () => {

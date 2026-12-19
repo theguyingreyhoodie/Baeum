@@ -29,9 +29,9 @@ export function bindSay(root) {
   return () => root.removeEventListener('click', fn);
 }
 
-// "Said [감사함니다] · gamsahamnida", changed blocks in the accent colour. Empty when nothing changes
-// and romanization is off.
-export function pronLine(text, { rr = store.data.settings.romanization, always = false, syllables = false } = {}) {
+// "Said [감사함니다] · gam-sa-ham-ni-da", changed blocks in the accent colour. Empty when nothing changes
+// and romanization is off. The romanization is split by syllable or squashed (gamsahamnida) as Settings says.
+export function pronLine(text, { rr = store.data.settings.romanization, always = false, syllables = store.data.settings.rrSyllables !== false } = {}) {
   const r = pronounce(text);
   const differs = r.text !== r.input;
   let html = '';

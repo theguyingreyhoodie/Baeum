@@ -27,7 +27,8 @@ export default {
       ${section('Appearance', 'Dark is easier on the eyes at night. Match the Mac follows its Light or Dark appearance, and switches with it.', `
         <div class="field"><label for="s-theme">Theme</label><select class="input" id="s-theme">${[['system', 'Match the Mac'], ['light', 'Light'], ['dark', 'Dark']].map(([v, t]) => `<option value="${v}" ${(s.theme || 'system') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>`)}
       ${section('Reading and typing', 'Romanization helps in the first weeks; turn it off once Hangul is easy, since TOPIK has none.', `
-        <label class="actions" style="justify-content:space-between"><span><b style="font-weight:500">Show romanization</b><br><span class="small muted">gamsahamnida under 감사합니다</span></span><input type="checkbox" class="toggle" id="s-rr" ${s.romanization ? 'checked' : ''}></label>
+        <label class="actions" style="justify-content:space-between"><span><b style="font-weight:500">Show romanization</b><br><span class="small muted">${s.rrSyllables !== false ? 'gam-sa-ham-ni-da' : 'gamsahamnida'} under 감사합니다</span></span><input type="checkbox" class="toggle" id="s-rr" ${s.romanization ? 'checked' : ''}></label>
+        <label class="actions" style="justify-content:space-between"><span><b style="font-weight:500">Split romanization by syllable</b><br><span class="small muted">a-gi for 아기, one part per block. Off squashes it into agi.</span></span><input type="checkbox" class="toggle" id="s-rrsyl" ${s.rrSyllables !== false ? 'checked' : ''}></label>
         <label class="actions" style="justify-content:space-between"><span><b style="font-weight:500">On-screen Korean keyboard</b><br><span class="small muted">Typing works without it: the answer boxes turn your keys into Hangul (두벌식). Shift + Space switches 한/A.</span></span><input type="checkbox" class="toggle" id="s-kb" ${s.keyboard ? 'checked' : ''}></label>`)}
       ${section('Writing', 'How closely a stroke must match. Relaxed suits a trackpad; strict suits a pencil on an iPad.', `
         <div class="field"><label for="s-len">Stroke checking</label><select class="input" id="s-len"><option value="0.8" ${s.leniency < 0.9 ? 'selected' : ''}>Strict</option><option value="1" ${s.leniency >= 0.9 && s.leniency < 1.15 ? 'selected' : ''}>Normal</option><option value="1.3" ${s.leniency >= 1.15 ? 'selected' : ''}>Relaxed</option></select></div>`)}
@@ -51,6 +52,8 @@ export default {
     bind('#s-voice', 'voice');
     bind('#s-male', 'maleVoice');
     bind('#s-rr', 'romanization');
+    bind('#s-rrsyl', 'rrSyllables');
+    root.querySelector('#s-rrsyl').addEventListener('change', (e) => (root.querySelector('#s-rr').closest('label').querySelector('.muted').textContent = `${e.target.checked ? 'gam-sa-ham-ni-da' : 'gamsahamnida'} under 감사합니다`));
     bind('#s-kb', 'keyboard');
     bind('#s-len', 'leniency', (v) => +v);
     root.querySelector('#s-test').onclick = () => { speech.stop(); speech.speakScript([['여', '안녕하세요, 만나서 반갑습니다.'], ['남', '네, 반갑습니다.']]); };

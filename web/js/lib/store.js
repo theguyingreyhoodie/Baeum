@@ -13,7 +13,7 @@ export function defaults() {
     created: today,
     settings: {
       examDate: addDays(today, 90), startDate: today, target: 'Level 2', newPerDay: 0, goalMinutes: 45,
-      voice: 'Yuna', maleVoice: '', wordVoice: 'both', voiceSeen: '', rate: 170, theme: 'system', romanization: true, keyboard: true, leniency: 1, name: '',
+      voice: 'Yuna', maleVoice: '', wordVoice: 'both', voiceSeen: '', rate: 170, theme: 'system', romanization: true, rrSyllables: true, keyboard: true, leniency: 1, name: '',
       onboarded: false,
     },
     cards: {}, letters: {}, lessons: {}, grammar: {}, sentences: {}, writing: {}, speech: {}, pairs: {},

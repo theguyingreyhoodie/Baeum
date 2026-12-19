@@ -29,6 +29,10 @@ If you move this folder, run `./tools/make-app.sh` again to rebuild the launcher
 | **TOPIK practice** | 87 questions in the TOPIK I formats (listening Q1–30 types, reading Q31–70 types). Practise by type with explanations, or take a timed mock test: 30 listening questions (each played twice, two voices) and 35 reading questions, scored out of 200 with a level estimate. |
 | **Progress** | Words met against the plan, minutes, reviews, mock scores, skills. |
 
+### Romanization
+
+Romanization is split by syllable, so you can match each part to its block: 아기 *a-gi*, 감사합니다 *gam-sa-ham-ni-da* (spelled as it is said). *Settings → Reading and typing → Split romanization by syllable* squashes it back into *agi*, *gamsahamnida*. *Show romanization* turns it off outside the Hangul lessons; TOPIK has none.
+
 ### Typing Korean
 
 Answer boxes have a built-in Korean keyboard (두벌식, the standard layout), so you do not need to add a Korean input source. Type `dkssudgktpdy` and you get 안녕하세요. **Shift + Space** switches between 한 and A. An on-screen keyboard shows the layout until you know it (turn it off in Settings). If you already use the macOS Korean input source, the boxes leave it alone.

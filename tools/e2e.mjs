@@ -203,6 +203,16 @@ try {
   check('appearance: Match the Mac follows the system', followNow.startsWith('dark') && followBack === 'light', `${followNow.split(' ')[0]} → ${followBack}`);
   check('appearance: the choice is saved', (await progress()).settings.theme === 'system');
 
+  // 17. romanization: Settings squashes it (agi) or splits it by syllable (a-gi), on every screen
+  const toggleSyl = async (on) => { await b.go(BASE + '/#/settings', 1000); await b.eval(`(() => { const t = document.querySelector('#s-rrsyl'); if (t.checked !== ${on}) t.click(); })()`); await b.sleep(1300); };
+  const exampleRR = async () => { await b.go(BASE + '/#/hangul/letter/' + encodeURIComponent('ㅏ'), 1000); return b.eval(`[...document.querySelectorAll('.rr')].map((x) => x.textContent).find((t) => /^a.?gi$/.test(t)) || ''`); };
+  await toggleSyl(false);
+  const squashed = await exampleRR(), savedOff = (await progress()).settings.rrSyllables;
+  await toggleSyl(true);
+  const split = await exampleRR(), savedOn = (await progress()).settings.rrSyllables;
+  check('romanization: off squashes 아기 into agi, and it is saved', squashed === 'agi' && savedOff === false, `${squashed} (saved ${savedOff})`);
+  check('romanization: on splits 아기 into a-gi, and it is saved', split === 'a-gi' && savedOn === true, `${split} (saved ${savedOn})`);
+
   check('no script errors in the page', b.logs.length === 0, b.logs.join(' | ').slice(0, 300));
 } catch (e) {
   check('e2e run', false, e.stack);
