@@ -31,14 +31,14 @@ export function bindSay(root) {
 
 // "Said [감사함니다] · gamsahamnida", changed blocks in the accent colour. Empty when nothing changes
 // and romanization is off.
-export function pronLine(text, { rr = store.data.settings.romanization, always = false } = {}) {
+export function pronLine(text, { rr = store.data.settings.romanization, always = false, syllables = false } = {}) {
   const r = pronounce(text);
   const differs = r.text !== r.input;
   let html = '';
   if (differs) {
     html += `<span class="said" lang="ko">[${[...r.display].map((ch, i) => (r.displayChanged[i] ? `<span class="chg">${esc(ch)}</span>` : esc(ch))).join('')}]</span>`;
   } else if (always) html += '<span class="said">Said as written</span>';
-  if (rr) html += `${html ? ' <span class="muted">·</span> ' : ''}<span class="rr">${esc(romanize(text))}</span>`;
+  if (rr) html += `${html ? ' <span class="muted">·</span> ' : ''}<span class="rr">${esc(romanize(text, { syllables }))}</span>`;
   return html;
 }
 

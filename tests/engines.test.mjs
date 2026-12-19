@@ -90,6 +90,17 @@ test('revised romanization', () => {
   assert.deepEqual(wrong, []);
 });
 
+test('romanization by syllable, for beginners', () => {
+  const cases = {
+    '아기': 'a-gi', '나무': 'na-mu', '가방': 'ga-bang', '감사합니다': 'gam-sa-ham-ni-da', '한국어': 'han-gu-geo',
+    '신라': 'sil-la', '빨리': 'ppal-li', '음악': 'eu-mak', '오이': 'o-i', '저는 학생이에요.': 'jeo-neun hak-saeng-i-e-yo.',
+  };
+  const wrong = [];
+  for (const [w, rr] of Object.entries(cases)) { const got = romanize(w, { syllables: true }); if (got !== rr) wrong.push(`${w}: ${rr} ≠ ${got}`); }
+  assert.deepEqual(wrong, []);
+  assert.equal(romanize('아기'), 'agi'); // the default stays unbroken
+});
+
 const CONJ = [
   // [dict, pos, irr, ending, expected]
   ['가다', 'v', undefined, 'present', '가요'], ['오다', 'v', undefined, 'present', '와요'], ['보다', 'v', undefined, 'present', '봐요'],

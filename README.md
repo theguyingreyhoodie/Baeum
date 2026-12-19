@@ -19,7 +19,7 @@ If you move this folder, run `./tools/make-app.sh` again to rebuild the launcher
 | Screen | What you do there |
 | --- | --- |
 | **Today** | The day's session, built from your plan: Hangul lessons first, then reviews, new words, a grammar point, pronunciation, writing, sentences and practice questions. The exam runway shows every day from day one to the exam. |
-| **Hangul** | 12 lessons from the six basic vowels to the sound-change rules. Each lesson: meet the letters (stroke order animated), listen and choose, read words, write. A chart of all 40 letters with their own pages. |
+| **Hangul** | 12 lessons from the six basic vowels to the sound-change rules. Each lesson: meet the letters (stroke order animated, each with an example word and its pronunciation by syllable: 아기 *a-gi*, baby), listen and choose, read words, write. A chart of all 40 letters with their own pages. |
 | **Writing** | Letters, common syllables, dictation (hear a word, write it), or any text you type. Every stroke is checked as you draw it: where it starts, which way it goes, its shape and its order. Stroke data and block layout are generated for all 11,172 syllables. |
 | **Pronunciation** | *Say it*: see how a phrase is really said (`감사합니다` → `[감사함니다]`, with the rule that changed it), say it, and get each block marked: a soft ㄷ heard as ㅌ means too much air. *Record and compare*: your waveform next to the native one. *Sounds alike*: ear training on 24 minimal pairs (불/풀/뿔, 거기/고기, 반/방…). *Sound rules*: type any Korean and see every rule that applies. |
 | **Words** | 1,107 TOPIK I words in 22 topics, with spaced repetition. Reviews alternate between recognising the word, hearing it, and typing it in Korean. Verbs show their conjugated forms. |

@@ -188,6 +188,8 @@ try {
   } else check('slow: Slow repeats the voice just heard', false, 'no Slow button next to the example word');
   const letterSlow = await b.eval(`[...document.querySelectorAll('[data-slow]')].map((x) => x.dataset.say).filter((t) => [...t].length < 2)`);
   check('slow: no Slow button on single letters or syllables', letterSlow.length === 0, letterSlow.join(' '));
+  const exLine = await b.eval(`[...document.querySelectorAll('.actions')].find((a) => a.querySelector('[data-slow]'))?.textContent.replace('Slow', '').trim() || ''`);
+  check('Hangul: the example word shows its pronunciation by syllable', /[a-z]+(-[a-z]+)+/.test(exLine), exLine);
 
   // 16. appearance: Settings switches the theme, and Match the Mac follows the system
   await b.go(BASE + '/#/settings', 1200);

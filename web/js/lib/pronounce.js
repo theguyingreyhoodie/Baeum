@@ -275,15 +275,18 @@ const RR_V = { 'ㅏ': 'a', 'ㅐ': 'ae', 'ㅑ': 'ya', 'ㅒ': 'yae', 'ㅓ': 'eo', 
 const RR_T = { 'ㄱ': 'k', 'ㄴ': 'n', 'ㄷ': 't', 'ㄹ': 'l', 'ㅁ': 'm', 'ㅂ': 'p', 'ㅇ': 'ng' };
 
 // Revised Romanization, written from the pronunciation without tensing (as the system requires).
-export function romanize(text) {
+// syllables: a hyphen between the blocks of a word (아기 → a-gi), so a beginner can match each block
+// to its sound. The spelling is still that of the pronounced blocks (감사합니다 → gam-sa-ham-ni-da).
+export function romanize(text, { syllables = false } = {}) {
   const { units } = pronounce(text, { tensify: false, vowels: false });
-  let out = '', prevT = '';
+  let out = '', prevT = '', inWord = false;
   for (const u of units) {
-    if (u.sep !== undefined) { out += u.sep; prevT = ''; continue; }
+    if (u.sep !== undefined) { out += u.sep; prevT = ''; inWord = false; continue; }
     let l = RR_L[u.l];
     if (u.l === 'ㄹ' && prevT === 'ㄹ') l = 'l';
-    out += l + RR_V[u.v] + (u.t ? (RR_T[u.t] ?? '') : '');
+    out += (syllables && inWord ? '-' : '') + l + RR_V[u.v] + (u.t ? (RR_T[u.t] ?? '') : '');
     prevT = u.t;
+    inWord = true;
   }
   return out;
 }
